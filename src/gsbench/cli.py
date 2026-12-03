@@ -70,19 +70,25 @@ def run(
 
     # 2. Align samples
     console.rule("[bold]Step 2: Aligning Samples")
-    X, y, _sample_ids = align_data(geno_dict, pheno_df, trait)
+    try:
+        X, y, _sample_ids = align_data(geno_dict, pheno_df, trait)
+    except ValueError as exc:
+        _fail(str(exc))
     console.print(f"Aligned dataset: {X.shape[0]} samples x {X.shape[1]} markers")
 
     # 3. Preprocess
     console.rule("[bold]Step 3: Preprocessing")
-    prep = preprocess_pipeline(
-        X,
-        geno_dict["markers"],
-        maf=maf,
-        max_missing=max_missing,
-        impute=impute.value,
-        scale=scale.value,
-    )
+    try:
+        prep = preprocess_pipeline(
+            X,
+            geno_dict["markers"],
+            maf=maf,
+            max_missing=max_missing,
+            impute=impute.value,
+            scale=scale.value,
+        )
+    except ValueError as exc:
+        _fail(str(exc))
     X_processed = prep["X_processed"]
     console.print(
         f"Removed {prep['n_removed']} marker(s); "
@@ -124,6 +130,12 @@ def run(
     # 7. Print summary to console
     console.rule("[bold]Step 7: Summary")
     _print_final_summary(result)
+
+
+def _fail(message: str) -> None:
+    """Print an error message and exit with status 1 (no traceback)."""
+    console.print(f"[red]Error: {escape(message)}[/red]")
+    raise typer.Exit(code=1)
 
 
 def _print_final_summary(result: BenchmarkResult) -> None:

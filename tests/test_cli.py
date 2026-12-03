@@ -213,3 +213,34 @@ class TestRunRepeats:
         html = (output_dir / "report.html").read_text(encoding="utf-8")
         assert "Folds: 6" in html
         assert (output_dir / "plots" / "predicted_vs_observed.png").exists()
+
+
+def _run_example(tmp_path, *extra):
+    return runner.invoke(
+        app,
+        [
+            "run",
+            str(_DATA_DIR / "example_geno.csv"),
+            str(_DATA_DIR / "example_pheno.csv"),
+            "--trait",
+            "yield",
+            "--models",
+            "GBLUP",
+            "--folds",
+            "3",
+            "--output",
+            str(tmp_path / "out"),
+            *extra,
+        ],
+    )
+
+
+class TestRunAllMarkersFiltered:
+    def test_clean_error_when_maf_filter_removes_every_marker(self, tmp_path):
+        # MAF can never exceed 0.5, so --maf 0.6 removes every marker.
+        result = _run_example(tmp_path, "--maf", "0.6")
+
+        assert result.exit_code == 1
+        assert isinstance(result.exception, SystemExit)
+        assert "Error: All 500 markers were removed" in result.stdout
+        assert not (tmp_path / "out").exists()
