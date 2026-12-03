@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pandas as pd
+import pytest
 from typer.testing import CliRunner
 
 from gsbench.cli import _DATA_DIR, app
@@ -132,3 +133,55 @@ class TestRunSkippedModelWarning:
         assert result.exit_code == 0, result.stdout
         assert "Skipping model(s) XGB" in result.stdout
         assert "gsbench[full]" in result.stdout
+
+
+class TestRunInvalidChoices:
+    @pytest.mark.parametrize(
+        "option, value",
+        [("--impute", "mode"), ("--scale", "minmax"), ("--format", "vcf")],
+    )
+    def test_invalid_choice_is_a_usage_error(self, tmp_path, option, value):
+        result = runner.invoke(
+            app,
+            [
+                "run",
+                str(_DATA_DIR / "example_geno.csv"),
+                str(_DATA_DIR / "example_pheno.csv"),
+                "--trait",
+                "yield",
+                option,
+                value,
+                "--output",
+                str(tmp_path / "out"),
+            ],
+        )
+
+        assert result.exit_code == 2
+        assert not isinstance(result.exception, ValueError)
+        assert not (tmp_path / "out").exists()
+
+    @pytest.mark.parametrize(
+        "option, value",
+        [("--impute", "median"), ("--scale", "standardize"), ("--format", "csv")],
+    )
+    def test_valid_choice_is_accepted(self, tmp_path, option, value):
+        result = runner.invoke(
+            app,
+            [
+                "run",
+                str(_DATA_DIR / "example_geno.csv"),
+                str(_DATA_DIR / "example_pheno.csv"),
+                "--trait",
+                "yield",
+                "--models",
+                "BRR",
+                "--folds",
+                "3",
+                option,
+                value,
+                "--output",
+                str(tmp_path / "out"),
+            ],
+        )
+
+        assert result.exit_code == 0, result.stdout

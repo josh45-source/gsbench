@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+from enum import Enum
 import warnings
 from pathlib import Path
 
@@ -24,6 +25,25 @@ console = Console()
 _DATA_DIR = Path(__file__).parent / "data"
 
 
+class ImputeMethod(str, Enum):
+    mean = "mean"
+    median = "median"
+
+
+class ScaleMethod(str, Enum):
+    center = "center"
+    standardize = "standardize"
+    none = "none"
+
+
+class GenotypeFormat(str, Enum):
+    auto = "auto"
+    csv = "csv"
+    tsv = "tsv"
+    hapmap = "hapmap"
+    numeric = "numeric"
+
+
 @app.command()
 def run(
     geno: Path = typer.Argument(..., exists=True, readable=True, help="Genotype file"),
@@ -34,20 +54,18 @@ def run(
     repeats: int = typer.Option(1, help="Number of CV repeats"),
     maf: float = typer.Option(0.05, help="MAF filter threshold"),
     max_missing: float = typer.Option(0.2, help="Max missingness threshold"),
-    impute: str = typer.Option("mean", help="Imputation method: mean or median"),
-    scale: str = typer.Option("center", help="Scaling: center, standardize, or none"),
+    impute: ImputeMethod = typer.Option(ImputeMethod.mean, help="Imputation method"),
+    scale: ScaleMethod = typer.Option(ScaleMethod.center, help="Genotype scaling"),
     output: Path = typer.Option("gsbench_output", help="Output directory"),
     seed: int = typer.Option(42, help="Random seed"),
-    format: str = typer.Option(
-        "auto", help="Genotype file format: auto, csv, tsv, hapmap, numeric"
-    ),
+    format: GenotypeFormat = typer.Option(GenotypeFormat.auto, help="Genotype file format"),
 ) -> None:
     """Benchmark genomic selection models on your genotype/phenotype data."""
     console.print(f"[bold cyan]GS-Bench v{__version__}[/bold cyan]")
 
     # 1. Read data
     console.rule("[bold]Step 1: Loading Data")
-    geno_dict = read_genotype(geno, format=format)
+    geno_dict = read_genotype(geno, format=format.value)
     pheno_df = read_phenotype(pheno, trait=trait)
 
     # 2. Align samples
@@ -58,7 +76,12 @@ def run(
     # 3. Preprocess
     console.rule("[bold]Step 3: Preprocessing")
     prep = preprocess_pipeline(
-        X, geno_dict["markers"], maf=maf, max_missing=max_missing, impute=impute, scale=scale
+        X,
+        geno_dict["markers"],
+        maf=maf,
+        max_missing=max_missing,
+        impute=impute.value,
+        scale=scale.value,
     )
     X_processed = prep["X_processed"]
     console.print(
