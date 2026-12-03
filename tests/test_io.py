@@ -138,3 +138,43 @@ class TestAlignNumericMatrixByOrder:
 
         with pytest.raises(ValueError, match="by order"):
             align_data(geno_dict, pheno_df, "yield")
+
+
+class TestAlignDuplicateIds:
+    def test_duplicate_phenotype_ids_raise(self, genotype_csv):
+        import pandas as pd
+
+        geno_dict = read_genotype(genotype_csv)
+        pheno_df = pd.DataFrame(
+            {"yield": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]},
+            index=["S1", "S2", "S2", "S3", "S4", "S5"],
+        )
+        with pytest.raises(ValueError, match="Duplicate sample IDs in phenotype data.*S2"):
+            align_data(geno_dict, pheno_df, "yield")
+
+    def test_duplicate_genotype_ids_raise(self, phenotype_csv, genotype_array):
+        geno_dict = {
+            "X": genotype_array,
+            "samples": ["S1", "S2", "S3", "S1", "S5"],
+            "markers": MARKERS,
+        }
+        pheno_df = read_phenotype(phenotype_csv)
+        with pytest.raises(ValueError, match="Duplicate sample IDs in genotype data.*S1"):
+            align_data(geno_dict, pheno_df, "yield")
+
+    def test_duplicate_ids_read_from_file_raise(self, genotype_csv, tmp_path):
+        path = tmp_path / "pheno_dup.csv"
+        path.write_text("sample,yield\nS1,1.0\nS2,2.0\nS1,3.0\n")
+        geno_dict = read_genotype(genotype_csv)
+        with pytest.raises(ValueError, match="Duplicate"):
+            align_data(geno_dict, read_phenotype(path), "yield")
+
+    def test_numeric_matrix_allows_repeated_phenotype_ids(self, genotype_numeric_matrix):
+        # Rows are matched by position, so IDs are labels only.
+        import pandas as pd
+
+        path, arr = genotype_numeric_matrix
+        pheno_df = pd.DataFrame({"yield": [1.0, 2.0, 3.0, 4.0, 5.0]}, index=list("AABCD"))
+        X, y, sample_ids = align_data(read_genotype(path), pheno_df, "yield")
+        np.testing.assert_array_equal(X, arr.T)
+        np.testing.assert_allclose(y, [1.0, 2.0, 3.0, 4.0, 5.0])

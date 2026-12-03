@@ -195,6 +195,16 @@ def read_phenotype(file: PathLike, trait: Optional[str] = None) -> pd.DataFrame:
     return df.select_dtypes(include=[np.number])
 
 
+def _check_unique_ids(ids: list, source: str) -> None:
+    duplicates = sorted(sample for sample, count in Counter(ids).items() if count > 1)
+    if duplicates:
+        shown = ", ".join(duplicates[:5]) + (", ..." if len(duplicates) > 5 else "")
+        raise ValueError(
+            f"Duplicate sample IDs in {source} data ({len(duplicates)}): {shown}. "
+            "Each sample ID must appear once."
+        )
+
+
 def align_data(geno_dict: dict, pheno_df: pd.DataFrame, trait: str):
     """Match samples between genotype and phenotype data on sample ID.
 
@@ -204,6 +214,8 @@ def align_data(geno_dict: dict, pheno_df: pd.DataFrame, trait: str):
     If the genotype data has no sample IDs (``has_sample_ids`` is False, as
     for a plain numeric matrix), genotype rows are matched to phenotype rows
     by position, and the two must have the same number of samples.
+    Otherwise samples are matched by ID, and duplicate IDs in either input
+    raise a ValueError, since the match would be ambiguous.
     """
     if trait not in pheno_df.columns:
         raise KeyError(f"Trait {trait!r} not found in phenotype columns: {list(pheno_df.columns)}")
@@ -221,6 +233,8 @@ def align_data(geno_dict: dict, pheno_df: pd.DataFrame, trait: str):
         # Positional pairs, so duplicate phenotype IDs can't collapse rows.
         pairs = [(str(idx), val) for idx, val in pheno_df[trait].items()]
     else:
+        _check_unique_ids(samples, "genotype")
+        _check_unique_ids([str(idx) for idx in pheno_df.index], "phenotype")
         pheno_by_sample = {str(idx): val for idx, val in pheno_df[trait].items()}
         pairs = [(sample, pheno_by_sample.get(sample, np.nan)) for sample in samples]
 
