@@ -162,3 +162,55 @@ class TestGetModels:
     def test_unknown_abbreviation_raises(self):
         with pytest.raises(ValueError):
             get_models(["NOT_A_MODEL"])
+
+
+class _BrokenNativeLibFinder:
+    """Meta-path finder that makes importing given modules raise OSError,
+    the way xgboost/lightgbm fail when their native library (libomp) is
+    missing even though the Python package is installed."""
+
+    def __init__(self, names):
+        self.names = set(names)
+
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname.split(".")[0] in self.names:
+            raise OSError(f"Library not loaded: libomp.dylib (needed by {fullname})")
+        return None
+
+
+class TestOptionalDependencies:
+    @pytest.fixture
+    def broken_boosting_libs(self, monkeypatch):
+        import importlib
+        import sys
+
+        import gsbench.models
+        import gsbench.models.ensemble
+
+        for name in list(sys.modules):
+            if name.split(".")[0] in {"xgboost", "lightgbm"}:
+                monkeypatch.delitem(sys.modules, name)
+        finder = _BrokenNativeLibFinder({"xgboost", "lightgbm"})
+        sys.meta_path.insert(0, finder)
+        try:
+            importlib.reload(gsbench.models.ensemble)
+            yield importlib.reload(gsbench.models)
+        finally:
+            sys.meta_path.remove(finder)
+            monkeypatch.undo()
+            importlib.reload(gsbench.models.ensemble)
+            importlib.reload(gsbench.models)
+
+    def test_broken_native_library_marks_model_unavailable(self, broken_boosting_libs):
+        models = broken_boosting_libs
+        available = models.get_available_models()
+        assert "XGB" not in available
+        assert "LGBM" not in available
+        assert {"GBLUP", "BRR", "BL", "RKHS", "RF"}.issubset(available)
+        assert {m.abbreviation for m in models.get_models("all")} == {
+            "GBLUP",
+            "BRR",
+            "BL",
+            "RKHS",
+            "RF",
+        }

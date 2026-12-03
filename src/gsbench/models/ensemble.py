@@ -34,7 +34,7 @@ try:
     from xgboost import XGBRegressor
 
     HAS_XGBOOST = True
-except ImportError:
+except Exception:  # ImportError, or OSError etc. from a missing native library (e.g. libomp)
     HAS_XGBOOST = False
 
 
@@ -64,7 +64,7 @@ try:
     from lightgbm import LGBMRegressor
 
     HAS_LIGHTGBM = True
-except ImportError:
+except Exception:  # ImportError, or OSError etc. from a missing native library (e.g. libomp)
     HAS_LIGHTGBM = False
 
 
