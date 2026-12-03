@@ -71,6 +71,13 @@ gsbench run GENO PHENO --trait TRAIT [OPTIONS]
 | `--seed` | `42` | Random seed for cross-validation splits |
 | `--format` | `auto` | Genotype format override: `auto`, `csv`, `tsv`, `hapmap`, `numeric` |
 
+> **Note:** marker filtering (`--maf`, `--max-missing`), imputation and
+> scaling are applied once to the full dataset before cross-validation, so
+> test-fold samples contribute to allele frequencies, imputation values and
+> marker means. This is common practice in genomic selection and the effect
+> is usually small, but accuracies can be slightly optimistic, especially
+> on small datasets.
+
 ### `gsbench list-models`
 
 Prints a table of all registered models and whether their dependencies are
