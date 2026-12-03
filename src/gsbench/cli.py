@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import shutil
+from enum import Enum
+import warnings
 from pathlib import Path
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from gsbench import __version__
@@ -22,6 +25,25 @@ console = Console()
 _DATA_DIR = Path(__file__).parent / "data"
 
 
+class ImputeMethod(str, Enum):
+    mean = "mean"
+    median = "median"
+
+
+class ScaleMethod(str, Enum):
+    center = "center"
+    standardize = "standardize"
+    none = "none"
+
+
+class GenotypeFormat(str, Enum):
+    auto = "auto"
+    csv = "csv"
+    tsv = "tsv"
+    hapmap = "hapmap"
+    numeric = "numeric"
+
+
 @app.command()
 def run(
     geno: Path = typer.Argument(..., exists=True, readable=True, help="Genotype file"),
@@ -32,31 +54,34 @@ def run(
     repeats: int = typer.Option(1, help="Number of CV repeats"),
     maf: float = typer.Option(0.05, help="MAF filter threshold"),
     max_missing: float = typer.Option(0.2, help="Max missingness threshold"),
-    impute: str = typer.Option("mean", help="Imputation method: mean or median"),
-    scale: str = typer.Option("center", help="Scaling: center, standardize, or none"),
+    impute: ImputeMethod = typer.Option(ImputeMethod.mean, help="Imputation method"),
+    scale: ScaleMethod = typer.Option(ScaleMethod.center, help="Genotype scaling"),
     output: Path = typer.Option("gsbench_output", help="Output directory"),
     seed: int = typer.Option(42, help="Random seed"),
-    format: str = typer.Option(
-        "auto", help="Genotype file format: auto, csv, tsv, hapmap, numeric"
-    ),
+    format: GenotypeFormat = typer.Option(GenotypeFormat.auto, help="Genotype file format"),
 ) -> None:
     """Benchmark genomic selection models on your genotype/phenotype data."""
     console.print(f"[bold cyan]GS-Bench v{__version__}[/bold cyan]")
 
     # 1. Read data
     console.rule("[bold]Step 1: Loading Data")
-    geno_dict = read_genotype(geno, format=format)
+    geno_dict = read_genotype(geno, format=format.value)
     pheno_df = read_phenotype(pheno, trait=trait)
 
     # 2. Align samples
     console.rule("[bold]Step 2: Aligning Samples")
-    X, y, sample_ids = align_data(geno_dict, pheno_df, trait)
+    X, y, _sample_ids = align_data(geno_dict, pheno_df, trait)
     console.print(f"Aligned dataset: {X.shape[0]} samples x {X.shape[1]} markers")
 
     # 3. Preprocess
     console.rule("[bold]Step 3: Preprocessing")
     prep = preprocess_pipeline(
-        X, geno_dict["markers"], maf=maf, max_missing=max_missing, impute=impute, scale=scale
+        X,
+        geno_dict["markers"],
+        maf=maf,
+        max_missing=max_missing,
+        impute=impute.value,
+        scale=scale.value,
     )
     X_processed = prep["X_processed"]
     console.print(
@@ -67,7 +92,11 @@ def run(
     # 4. Get models
     console.rule("[bold]Step 4: Selecting Models")
     model_names = models if models == "all" else [m.strip() for m in models.split(",")]
-    model_list = get_models(model_names)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", UserWarning)
+        model_list = get_models(model_names)
+    for warning in caught:
+        console.print(f"[yellow]Warning: {escape(str(warning.message))}[/yellow]")
     if not model_list:
         console.print("[red]No models available. Check installation or --models value.[/red]")
         raise typer.Exit(code=1)

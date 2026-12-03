@@ -16,10 +16,9 @@ dependencies = [
     "numpy",
     "pandas",
     "scikit-learn",
-    "typer[all]",
+    "typer",
     "rich",
-    "matplotlib",
-    "seaborn",
+    "matplotlib>=3.9",
     "jinja2",
 ]
 
@@ -31,7 +30,7 @@ full = [
 dev = [
     "pytest",
     "pytest-cov",
-    "ruff",
+    "ruff>=0.16,<0.18",
 ]
 
 [project.scripts]
@@ -50,6 +49,9 @@ gsbench = ["templates/*.html", "data/*.csv"]
 [tool.ruff]
 line-length = 100
 target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

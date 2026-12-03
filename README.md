@@ -57,7 +57,7 @@ gsbench run GENO PHENO --trait TRAIT [OPTIONS]
 
 | Argument / Option | Default | Description |
 |---|---|---|
-| `GENO` | — | Path to the genotype file (CSV/TSV, HapMap, or numeric matrix; format auto-detected) |
+| `GENO` | — | Path to the genotype file (CSV/TSV, HapMap, or numeric matrix; format auto-detected). A numeric matrix has no sample IDs, so its rows are matched to the phenotype rows by order and the sample counts must be equal |
 | `PHENO` | — | Path to the phenotype file (CSV/TSV, first column = sample IDs) |
 | `--trait` | — | Phenotype column to benchmark against (required) |
 | `--models` | `all` | `all`, or a comma-separated list of abbreviations, e.g. `GBLUP,BRR,RF` |
@@ -70,6 +70,13 @@ gsbench run GENO PHENO --trait TRAIT [OPTIONS]
 | `--output` | `gsbench_output` | Output directory for the report, summary CSV, and plots |
 | `--seed` | `42` | Random seed for cross-validation splits |
 | `--format` | `auto` | Genotype format override: `auto`, `csv`, `tsv`, `hapmap`, `numeric` |
+
+> **Note:** marker filtering (`--maf`, `--max-missing`), imputation and
+> scaling are applied once to the full dataset before cross-validation, so
+> test-fold samples contribute to allele frequencies, imputation values and
+> marker means. This is common practice in genomic selection and the effect
+> is usually small, but accuracies can be slightly optimistic, especially
+> on small datasets.
 
 ### `gsbench list-models`
 
@@ -92,7 +99,7 @@ them.
 |---|---|---|
 | GBLUP | Genomic BLUP | Kernel ridge regression on the genomic relationship matrix `G = ZZ'/p` |
 | BRR | Bayesian Ridge Regression | `sklearn.linear_model.BayesianRidge` on marker dosages |
-| BL | Bayesian LASSO | `sklearn.linear_model.ARDRegression`, a sparse approximation of BayesB/BayesC |
+| BL | Bayesian ARD (sparse) | `sklearn.linear_model.ARDRegression`: sparse Bayesian regression with a per-marker prior precision (automatic relevance determination). Not a Bayesian LASSO; the `BL` abbreviation is kept for compatibility |
 | RKHS | RKHS (Gaussian Kernel) | Kernel ridge regression with an RBF kernel; bandwidth chosen by internal CV |
 | RF | Random Forest | `sklearn.ensemble.RandomForestRegressor` (500 trees) |
 | XGB | XGBoost | Requires `pip install gsbench[full]` |
@@ -121,8 +128,6 @@ Predicted vs. observed phenotypes per model:
 
 The full HTML report also includes a boxplot of per-fold accuracy, a bias
 diagnostic, a runtime comparison, and per-model detail tables.
-
-Pipeline: **retrieve** → **clean** → **prepare genotypes** → **benchmark models**
 
 ## License
 

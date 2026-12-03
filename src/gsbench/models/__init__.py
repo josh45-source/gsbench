@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import warnings
+
 from gsbench.models.base import GSModel
 from gsbench.models.bayesian import BayesLasso, BayesianRidge
 from gsbench.models.ensemble import HAS_LIGHTGBM, HAS_XGBOOST, LightGBMModel, RFModel, XGBoostModel
@@ -34,7 +36,8 @@ def get_models(names="all") -> list:
 
     "all" returns every installed model; otherwise pass a list of
     abbreviations, e.g. ["GBLUP", "RF", "XGB"]. Abbreviations whose
-    optional dependency isn't installed are silently skipped.
+    optional dependency isn't installed are skipped: silently for "all",
+    with a UserWarning when they were requested explicitly.
     """
     if names == "all":
         abbreviations = list(AVAILABLE_MODELS.keys())
@@ -43,6 +46,14 @@ def get_models(names="all") -> list:
         unknown = [abbr for abbr in abbreviations if abbr not in AVAILABLE_MODELS]
         if unknown:
             raise ValueError(f"Unknown model abbreviation(s): {unknown}")
+        missing = [abbr for abbr in abbreviations if not _INSTALLED.get(abbr, True)]
+        if missing:
+            warnings.warn(
+                f"Skipping model(s) {', '.join(missing)}: optional dependency not installed. "
+                "Install with 'pip install gsbench[full]'.",
+                UserWarning,
+                stacklevel=2,
+            )
 
     return [AVAILABLE_MODELS[abbr]() for abbr in abbreviations if _INSTALLED.get(abbr, True)]
 
