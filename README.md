@@ -3,7 +3,7 @@
 **Genomic Selection Model Benchmarking CLI for Plant Breeding**
 
 [![Tests](https://github.com/josh45-source/gsbench/actions/workflows/tests.yaml/badge.svg)](https://github.com/josh45-source/gsbench/actions/workflows/tests.yaml)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
 gsbench cross-validates genomic selection models on your genotype/phenotype
@@ -120,11 +120,11 @@ selection?).
 
 Model comparison (prediction accuracy per model, with fold-to-fold error bars):
 
-![Model comparison barplot](docs/images/model_comparison_barplot.png)
+![Model comparison barplot](https://raw.githubusercontent.com/josh45-source/gsbench/main/docs/images/model_comparison_barplot.png)
 
 Predicted vs. observed phenotypes per model:
 
-![Predicted vs observed](docs/images/predicted_vs_observed.png)
+![Predicted vs observed](https://raw.githubusercontent.com/josh45-source/gsbench/main/docs/images/predicted_vs_observed.png)
 
 The full HTML report also includes a boxplot of per-fold accuracy, a bias
 diagnostic, a runtime comparison, and per-model detail tables.

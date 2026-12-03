@@ -82,7 +82,8 @@ def preprocess_pipeline(
     """Run marker filtering, imputation, and scaling in sequence.
 
     Returns a dict with keys "X_processed", "marker_names_filtered",
-    "n_removed", and "preprocessing_summary".
+    "n_removed", and "preprocessing_summary". Raises ValueError if the
+    filters remove every marker.
     """
     X = np.asarray(X, dtype=float)
     n_markers_input = X.shape[1]
@@ -92,6 +93,12 @@ def preprocess_pipeline(
     )
     n_markers_output = X_filtered.shape[1]
     n_removed = n_markers_input - n_markers_output
+    if n_markers_output == 0:
+        raise ValueError(
+            f"All {n_markers_input} markers were removed by filtering "
+            f"(MAF >= {maf}, missingness <= {max_missing}). "
+            "Relax --maf or --max-missing."
+        )
 
     X_imputed = impute_missing(X_filtered, method=impute)
     X_scaled = scale_genotypes(X_imputed, method=scale)

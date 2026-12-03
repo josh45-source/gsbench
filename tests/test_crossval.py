@@ -117,3 +117,108 @@ class TestBenchmark:
         for cv_result in result.results:
             assert isinstance(cv_result, CVResult)
             assert len(cv_result.per_fold_metrics) == 3
+
+
+class _SplitRecorder:
+    """Records which samples each fold trains and tests on. Column 0 of X
+    holds the sample index, so the recorded indices come from what
+    cross_validate actually passes to the model."""
+
+    name = "Split recorder"
+    abbreviation = "REC"
+
+    def __init__(self):
+        self.train_sets = []
+        self.test_sets = []
+
+    def fit(self, X, y):
+        self.train_sets.append(np.asarray(X)[:, 0].astype(int))
+        return self
+
+    def predict(self, X):
+        idx = np.asarray(X)[:, 0].astype(int)
+        self.test_sets.append(idx)
+        return idx + 0.5
+
+
+def _indexed_data(n_samples=23, n_markers=4, seed=0):
+    rng = np.random.default_rng(seed)
+    X = np.column_stack([np.arange(n_samples), rng.normal(size=(n_samples, n_markers))])
+    y = rng.normal(size=n_samples)
+    return X, y
+
+
+class TestFoldStructure:
+    @pytest.mark.parametrize("n_folds, n_repeats", [(5, 1), (4, 3)])
+    def test_folds_are_disjoint_and_cover_every_sample_once_per_repeat(
+        self, n_folds, n_repeats
+    ):
+        X, y = _indexed_data()
+        n = len(y)
+        model = _SplitRecorder()
+        cross_validate(X, y, model, n_folds=n_folds, n_repeats=n_repeats, verbose=False)
+
+        assert len(model.test_sets) == n_folds * n_repeats
+        for train, test in zip(model.train_sets, model.test_sets):
+            assert set(train).isdisjoint(test)
+            assert set(train) | set(test) == set(range(n))
+
+        for r in range(n_repeats):
+            repeat_tests = model.test_sets[r * n_folds : (r + 1) * n_folds]
+            combined = np.concatenate(repeat_tests)
+            # Disjoint within a repeat, and every sample predicted exactly once.
+            assert len(combined) == n
+            assert sorted(combined) == list(range(n))
+
+        counts = np.bincount(np.concatenate(model.test_sets), minlength=n)
+        assert (counts == n_repeats).all()
+
+    def test_every_sample_has_one_stored_prediction(self):
+        X, y = _indexed_data()
+        result = cross_validate(X, y, _SplitRecorder(), n_folds=4, n_repeats=3, verbose=False)
+
+        assert sorted(result.predictions) == list(range(len(y)))
+        for idx, (_, pred) in result.predictions.items():
+            assert pred == pytest.approx(idx + 0.5)
+
+
+class TestSeedReproducibility:
+    @pytest.mark.parametrize("n_repeats", [1, 2])
+    def test_same_seed_gives_identical_results(self, regression_data, n_repeats):
+        from gsbench.models.ensemble import RFModel
+
+        X, y = regression_data
+        runs = [
+            benchmark(
+                X,
+                y,
+                [GBLUP(), BayesianRidge(), RFModel(n_estimators=20)],
+                n_folds=3,
+                n_repeats=n_repeats,
+                random_state=7,
+                verbose=False,
+            )
+            for _ in range(2)
+        ]
+
+        for first, second in zip(runs[0].results, runs[1].results):
+            assert first.per_fold_metrics == second.per_fold_metrics
+            assert first.mean_metrics == second.mean_metrics
+            assert first.predictions == second.predictions
+
+    def test_same_seed_gives_identical_splits(self):
+        X, y = _indexed_data()
+        a, b = _SplitRecorder(), _SplitRecorder()
+        cross_validate(X, y, a, n_folds=5, random_state=11, verbose=False)
+        cross_validate(X, y, b, n_folds=5, random_state=11, verbose=False)
+        for test_a, test_b in zip(a.test_sets, b.test_sets):
+            np.testing.assert_array_equal(test_a, test_b)
+
+    def test_different_seed_gives_different_splits(self):
+        X, y = _indexed_data()
+        a, b = _SplitRecorder(), _SplitRecorder()
+        cross_validate(X, y, a, n_folds=5, random_state=11, verbose=False)
+        cross_validate(X, y, b, n_folds=5, random_state=12, verbose=False)
+        assert any(
+            not np.array_equal(test_a, test_b) for test_a, test_b in zip(a.test_sets, b.test_sets)
+        )

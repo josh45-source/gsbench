@@ -240,3 +240,31 @@ class TestOptionalDependencies:
             "RKHS",
             "RF",
         }
+
+
+class TestGBLUPExampleAccuracy:
+    """Pins GBLUP's cross-validated accuracy on the bundled example data
+    (default preprocessing, 5 folds, seed 42). Observed: r = 0.149,
+    rmse = 1.296 (trait SD 1.304). The band absorbs floating-point and
+    library-version noise but catches a real change in GBLUP or the
+    pipeline."""
+
+    def test_cv_accuracy_on_example_data_within_band(self):
+        from gsbench.cli import _DATA_DIR
+        from gsbench.crossval import cross_validate
+        from gsbench.io import align_data, read_genotype, read_phenotype
+        from gsbench.preprocess import preprocess_pipeline
+
+        geno = read_genotype(_DATA_DIR / "example_geno.csv")
+        pheno = read_phenotype(_DATA_DIR / "example_pheno.csv")
+        X, y, _ = align_data(geno, pheno, "yield")
+        X = preprocess_pipeline(X, geno["markers"])["X_processed"]
+
+        result = cross_validate(X, y, GBLUP(), n_folds=5, random_state=42, verbose=False)
+
+        assert len(result.per_fold_metrics) == 5
+        assert result.mean_metrics["r"] == pytest.approx(0.149, abs=0.03)
+        assert result.mean_metrics["spearman"] == pytest.approx(0.149, abs=0.03)
+        assert result.mean_metrics["rmse"] == pytest.approx(1.296, abs=0.03)
+        # Not worse than always predicting the training mean.
+        assert result.mean_metrics["rmse"] <= y.std() * 1.01

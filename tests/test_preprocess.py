@@ -134,3 +134,12 @@ class TestPreprocessPipeline:
         assert summary["n_removed"] == 1
         assert summary["impute_method"] == "mean"
         assert summary["scale_method"] == "center"
+
+
+class TestAllMarkersFiltered:
+    def test_raises_clear_error_when_no_markers_remain(self):
+        marker_names = ["mono0", "mono2"]
+        X = np.array([[0.0, 2.0], [0.0, 2.0], [0.0, 2.0]])
+
+        with pytest.raises(ValueError, match="All 2 markers were removed"):
+            preprocess_pipeline(X, marker_names, maf=0.05, max_missing=0.2)
