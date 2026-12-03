@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Genomic Selection Model Benchmarking CLI for Plant Breeding"
 readme = "README.md"
 license = { text = "MIT" }
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [
     { name = "Joash Joshua Ayo" },
 ]
@@ -48,7 +48,7 @@ gsbench = ["templates/*.html", "data/*.csv"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py39"
+target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F"]
