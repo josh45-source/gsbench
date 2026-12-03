@@ -30,9 +30,15 @@ class BayesianRidge(GSModel):
 
 
 class BayesLasso(GSModel):
-    """ARD regression, used as a sparse approximation of BayesB/BayesC."""
+    """Sparse Bayesian regression via automatic relevance determination (ARD).
 
-    name = "Bayesian LASSO"
+    Wraps ``sklearn.linear_model.ARDRegression``: each marker gets its own
+    precision hyperparameter, which shrinks most effects towards zero. This
+    is not a Bayesian LASSO; the ``BL`` abbreviation is kept for CLI
+    compatibility.
+    """
+
+    name = "Bayesian ARD (sparse)"
     abbreviation = "BL"
 
     def __init__(self, **kwargs):

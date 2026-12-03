@@ -159,6 +159,13 @@ class TestGetModels:
         abbrs = {m.abbreviation for m in models}
         assert abbrs == {"GBLUP", "RF"}
 
+    def test_bl_is_labelled_as_ard_not_lasso(self):
+        from sklearn.linear_model import ARDRegression
+
+        (model,) = get_models(["BL"])
+        assert model.name == "Bayesian ARD (sparse)"
+        assert isinstance(model._model, ARDRegression)
+
     def test_unknown_abbreviation_raises(self):
         with pytest.raises(ValueError):
             get_models(["NOT_A_MODEL"])
