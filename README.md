@@ -122,8 +122,6 @@ Predicted vs. observed phenotypes per model:
 The full HTML report also includes a boxplot of per-fold accuracy, a bias
 diagnostic, a runtime comparison, and per-model detail tables.
 
-Pipeline: **retrieve** → **clean** → **prepare genotypes** → **benchmark models**
-
 ## License
 
 MIT
