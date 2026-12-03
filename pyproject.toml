@@ -19,7 +19,6 @@ dependencies = [
     "typer",
     "rich",
     "matplotlib",
-    "seaborn",
     "jinja2",
 ]
 
