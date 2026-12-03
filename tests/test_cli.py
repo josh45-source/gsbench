@@ -74,3 +74,34 @@ class TestRunCommandEndToEnd:
         assert (output_dir / "report.html").exists()
         assert (output_dir / "summary.csv").exists()
         assert (output_dir / "plots").is_dir()
+
+
+class TestRunNumericMatrix:
+    def test_run_with_numeric_matrix_aligns_by_order(self, tmp_path):
+        import numpy as np
+
+        geno = pd.read_csv(_DATA_DIR / "example_geno.csv", index_col=0)
+        numeric_path = tmp_path / "geno_numeric.csv"
+        np.savetxt(numeric_path, geno.to_numpy(), delimiter=",", fmt="%d")
+        output_dir = tmp_path / "out"
+
+        result = runner.invoke(
+            app,
+            [
+                "run",
+                str(numeric_path),
+                str(_DATA_DIR / "example_pheno.csv"),
+                "--trait",
+                "yield",
+                "--models",
+                "GBLUP",
+                "--folds",
+                "3",
+                "--output",
+                str(output_dir),
+            ],
+        )
+
+        assert result.exit_code == 0, result.stdout
+        assert "100 samples x 500 markers" in result.stdout
+        assert (output_dir / "report.html").exists()

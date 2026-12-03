@@ -139,14 +139,18 @@ def _read_numeric_matrix(file: PathLike, delimiter: str) -> dict:
     n_samples, n_markers = arr.shape
     samples = [f"sample_{i}" for i in range(n_samples)]
     markers = [f"marker_{i}" for i in range(n_markers)]
-    return {"X": arr, "samples": samples, "markers": markers}
+    # A bare numeric matrix carries no sample IDs; align_data() matches its
+    # rows to the phenotype file by order instead.
+    return {"X": arr, "samples": samples, "markers": markers, "has_sample_ids": False}
 
 
 def read_genotype(file: PathLike, format: str = "auto") -> dict:
     """Read a genotype dosage matrix from CSV/TSV, HapMap, or a plain numeric matrix.
 
     Returns a dict with keys "X" (numpy array, samples x markers), "samples"
-    (list of sample names), and "markers" (list of marker names).
+    (list of sample names), and "markers" (list of marker names). A plain
+    numeric matrix has no sample IDs: its dict also has "has_sample_ids":
+    False, and its "samples" are placeholders.
     """
     file = Path(file)
     delimiter = _sniff_delimiter(file)
@@ -196,21 +200,34 @@ def align_data(geno_dict: dict, pheno_df: pd.DataFrame, trait: str):
 
     Drops samples with a missing phenotype value for `trait`. Returns
     (X, y, sample_ids) with X and y aligned in the same sample order.
+
+    If the genotype data has no sample IDs (``has_sample_ids`` is False, as
+    for a plain numeric matrix), genotype rows are matched to phenotype rows
+    by position, and the two must have the same number of samples.
     """
     if trait not in pheno_df.columns:
         raise KeyError(f"Trait {trait!r} not found in phenotype columns: {list(pheno_df.columns)}")
 
     samples = list(geno_dict["samples"])
     X_full = np.asarray(geno_dict["X"])
-    pheno_by_sample = {str(idx): val for idx, val in pheno_df[trait].items()}
+
+    if not geno_dict.get("has_sample_ids", True):
+        if len(samples) != len(pheno_df):
+            raise ValueError(
+                f"Genotype matrix has no sample IDs, so its rows are matched to the "
+                f"phenotype file by order, but it has {len(samples)} samples and the "
+                f"phenotype file has {len(pheno_df)}."
+            )
+        # Positional pairs, so duplicate phenotype IDs can't collapse rows.
+        pairs = [(str(idx), val) for idx, val in pheno_df[trait].items()]
+    else:
+        pheno_by_sample = {str(idx): val for idx, val in pheno_df[trait].items()}
+        pairs = [(sample, pheno_by_sample.get(sample, np.nan)) for sample in samples]
 
     kept_indices = []
     kept_samples = []
     y_values = []
-    for i, sample in enumerate(samples):
-        if sample not in pheno_by_sample:
-            continue
-        value = pheno_by_sample[sample]
+    for i, (sample, value) in enumerate(pairs):
         if pd.isna(value):
             continue
         kept_indices.append(i)

@@ -102,3 +102,39 @@ class TestAlignData:
         other_df = pd.DataFrame({"yield": [1.0, 2.0]}, index=["X1", "X2"])
         with pytest.raises(ValueError):
             align_data(geno_dict, other_df, "yield")
+
+
+class TestAlignNumericMatrixByOrder:
+    def test_rows_matched_to_phenotype_by_order(self, genotype_numeric_matrix, phenotype_csv):
+        path, arr = genotype_numeric_matrix
+        geno_dict = read_genotype(path)
+        pheno_df = read_phenotype(phenotype_csv)
+
+        X, y, sample_ids = align_data(geno_dict, pheno_df, "yield")
+
+        assert sample_ids == SAMPLES
+        np.testing.assert_array_equal(X, arr.T)
+        np.testing.assert_allclose(y, pheno_df["yield"].to_numpy())
+
+    def test_missing_phenotypes_drop_matching_rows(
+        self, genotype_numeric_matrix, phenotype_csv_with_missing
+    ):
+        path, arr = genotype_numeric_matrix
+        geno_dict = read_genotype(path)
+        pheno_df = read_phenotype(phenotype_csv_with_missing)
+
+        X, y, sample_ids = align_data(geno_dict, pheno_df, "yield")
+
+        assert sample_ids == ["S1", "S3", "S4"]
+        np.testing.assert_array_equal(X, arr.T[[0, 2, 3], :])
+        np.testing.assert_allclose(y, [10.5, 9.8, 11.1])
+
+    def test_sample_count_mismatch_raises(self, genotype_numeric_matrix):
+        import pandas as pd
+
+        path, _ = genotype_numeric_matrix
+        geno_dict = read_genotype(path)
+        pheno_df = pd.DataFrame({"yield": [1.0, 2.0, 3.0]}, index=["A", "B", "C"])
+
+        with pytest.raises(ValueError, match="by order"):
+            align_data(geno_dict, pheno_df, "yield")

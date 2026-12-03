@@ -57,7 +57,7 @@ gsbench run GENO PHENO --trait TRAIT [OPTIONS]
 
 | Argument / Option | Default | Description |
 |---|---|---|
-| `GENO` | — | Path to the genotype file (CSV/TSV, HapMap, or numeric matrix; format auto-detected) |
+| `GENO` | — | Path to the genotype file (CSV/TSV, HapMap, or numeric matrix; format auto-detected). A numeric matrix has no sample IDs, so its rows are matched to the phenotype rows by order and the sample counts must be equal |
 | `PHENO` | — | Path to the phenotype file (CSV/TSV, first column = sample IDs) |
 | `--trait` | — | Phenotype column to benchmark against (required) |
 | `--models` | `all` | `all`, or a comma-separated list of abbreviations, e.g. `GBLUP,BRR,RF` |
