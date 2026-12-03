@@ -70,7 +70,7 @@ def run(
 
     # 2. Align samples
     console.rule("[bold]Step 2: Aligning Samples")
-    X, y, sample_ids = align_data(geno_dict, pheno_df, trait)
+    X, y, _sample_ids = align_data(geno_dict, pheno_df, trait)
     console.print(f"Aligned dataset: {X.shape[0]} samples x {X.shape[1]} markers")
 
     # 3. Preprocess
