@@ -272,3 +272,38 @@ class TestRunNaNTrait:
 
         assert result.exit_code == 0, result.stdout
         assert "90 samples x 500 markers" in result.stdout
+
+
+class TestRunSeedReproducibility:
+    def test_same_seed_gives_identical_summary(self, tmp_path):
+        import csv
+
+        rows = []
+        for name in ("a", "b"):
+            out = tmp_path / name
+            result = runner.invoke(
+                app,
+                [
+                    "run",
+                    str(_DATA_DIR / "example_geno.csv"),
+                    str(_DATA_DIR / "example_pheno.csv"),
+                    "--trait",
+                    "yield",
+                    "--models",
+                    "GBLUP,BRR",
+                    "--folds",
+                    "3",
+                    "--repeats",
+                    "2",
+                    "--seed",
+                    "123",
+                    "--output",
+                    str(out),
+                ],
+            )
+            assert result.exit_code == 0, result.stdout
+            with open(out / "summary.csv", newline="") as fh:
+                # Drop the wall-clock time column, which legitimately varies.
+                rows.append([row[:-1] for row in csv.reader(fh)])
+
+        assert rows[0] == rows[1]
