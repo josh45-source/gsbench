@@ -120,11 +120,11 @@ selection?).
 
 Model comparison (prediction accuracy per model, with fold-to-fold error bars):
 
-![Model comparison barplot](docs/images/model_comparison_barplot.png)
+![Model comparison barplot](https://raw.githubusercontent.com/josh45-source/gsbench/main/docs/images/model_comparison_barplot.png)
 
 Predicted vs. observed phenotypes per model:
 
-![Predicted vs observed](docs/images/predicted_vs_observed.png)
+![Predicted vs observed](https://raw.githubusercontent.com/josh45-source/gsbench/main/docs/images/predicted_vs_observed.png)
 
 The full HTML report also includes a boxplot of per-fold accuracy, a bias
 diagnostic, a runtime comparison, and per-model detail tables.
