@@ -244,3 +244,31 @@ class TestRunAllMarkersFiltered:
         assert isinstance(result.exception, SystemExit)
         assert "Error: All 500 markers were removed" in result.stdout
         assert not (tmp_path / "out").exists()
+
+
+class TestRunNaNTrait:
+    def test_samples_with_nan_trait_are_dropped(self, tmp_path):
+        pheno = pd.read_csv(_DATA_DIR / "example_pheno.csv", index_col=0)
+        pheno.iloc[::10, pheno.columns.get_loc("yield")] = float("nan")
+        pheno_path = tmp_path / "pheno_nan.csv"
+        pheno.to_csv(pheno_path)
+
+        result = runner.invoke(
+            app,
+            [
+                "run",
+                str(_DATA_DIR / "example_geno.csv"),
+                str(pheno_path),
+                "--trait",
+                "yield",
+                "--models",
+                "GBLUP",
+                "--folds",
+                "3",
+                "--output",
+                str(tmp_path / "out"),
+            ],
+        )
+
+        assert result.exit_code == 0, result.stdout
+        assert "90 samples x 500 markers" in result.stdout
