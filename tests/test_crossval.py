@@ -46,6 +46,63 @@ class TestCrossValidate:
         assert result.total_time_seconds >= 0.0
 
 
+class _FitCounterModel:
+    """Predicts (number of fits so far) + 0.001 * first marker, so every
+    fold's predictions are distinct (and not constant) and the expected
+    per-sample average across repeats can be computed exactly."""
+
+    name = "Fit counter"
+    abbreviation = "FC"
+
+    def __init__(self):
+        self.n_fits = 0
+
+    def fit(self, X, y):
+        self.n_fits += 1
+        return self
+
+    def predict(self, X):
+        return self.n_fits + 0.001 * np.asarray(X)[:, 0]
+
+
+class TestRepeatedPredictions:
+    def test_predictions_are_averaged_across_repeats(self, regression_data):
+        from sklearn.model_selection import RepeatedKFold
+
+        X, y = regression_data
+        n_folds, n_repeats, seed = 5, 3, 42
+        result = cross_validate(
+            X,
+            y,
+            _FitCounterModel(),
+            n_folds=n_folds,
+            n_repeats=n_repeats,
+            random_state=seed,
+            verbose=False,
+        )
+
+        per_sample = {i: [] for i in range(len(y))}
+        splitter = RepeatedKFold(n_splits=n_folds, n_repeats=n_repeats, random_state=seed)
+        for fold_number, (_, test_idx) in enumerate(splitter.split(X), start=1):
+            for idx in test_idx:
+                per_sample[idx].append(float(fold_number))
+
+        assert set(result.predictions) == set(range(len(y)))
+        for idx, (true_val, pred_val) in result.predictions.items():
+            assert len(per_sample[idx]) == n_repeats
+            assert true_val == pytest.approx(y[idx])
+            expected = np.mean(per_sample[idx]) + 0.001 * X[idx, 0]
+            assert pred_val == pytest.approx(expected)
+
+    def test_single_repeat_predictions_unchanged(self, regression_data):
+        X, y = regression_data
+        result = cross_validate(X, y, _FitCounterModel(), n_folds=5, verbose=False)
+        fold_numbers = {round(p[1]) for p in result.predictions.values()}
+        assert fold_numbers == {1, 2, 3, 4, 5}
+        for idx, (_, pred_val) in result.predictions.items():
+            assert pred_val - round(pred_val) == pytest.approx(0.001 * X[idx, 0])
+
+
 class TestBenchmark:
     def test_runs_multiple_models_and_returns_results(self, regression_data):
         X, y = regression_data

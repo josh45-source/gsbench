@@ -185,3 +185,31 @@ class TestRunInvalidChoices:
         )
 
         assert result.exit_code == 0, result.stdout
+
+
+class TestRunRepeats:
+    def test_run_with_repeats_reports_all_folds(self, tmp_path):
+        output_dir = tmp_path / "out"
+        result = runner.invoke(
+            app,
+            [
+                "run",
+                str(_DATA_DIR / "example_geno.csv"),
+                str(_DATA_DIR / "example_pheno.csv"),
+                "--trait",
+                "yield",
+                "--models",
+                "BRR",
+                "--folds",
+                "3",
+                "--repeats",
+                "2",
+                "--output",
+                str(output_dir),
+            ],
+        )
+
+        assert result.exit_code == 0, result.stdout
+        html = (output_dir / "report.html").read_text(encoding="utf-8")
+        assert "Folds: 6" in html
+        assert (output_dir / "plots" / "predicted_vs_observed.png").exists()

@@ -47,7 +47,9 @@ def cross_validate(
     """Run (repeated) k-fold cross-validation for a single model.
 
     Returns a CVResult with per-fold and mean metrics, total wall-clock
-    time, and out-of-fold predictions keyed by original sample index.
+    time, and out-of-fold predictions keyed by original sample index. With
+    n_repeats > 1 each sample is predicted once per repeat, and its stored
+    prediction is the mean across repeats.
     """
     X = np.asarray(X, dtype=float)
     y = np.asarray(y, dtype=float)
@@ -63,7 +65,8 @@ def cross_validate(
     model_abbreviation = getattr(model, "abbreviation", model.__class__.__name__)
 
     per_fold_metrics = []
-    predictions: dict = {}
+    pred_sums = np.zeros(len(y))
+    pred_counts = np.zeros(len(y), dtype=int)
 
     with Progress(
         SpinnerColumn(),
@@ -85,11 +88,16 @@ def cross_validate(
             y_pred = np.asarray(model.predict(X_test), dtype=float)
 
             per_fold_metrics.append(compute_metrics(y_test, y_pred))
-            for idx, true_val, pred_val in zip(test_idx, y_test, y_pred):
-                predictions[int(idx)] = (float(true_val), float(pred_val))
+            pred_sums[test_idx] += y_pred
+            pred_counts[test_idx] += 1
 
             progress.advance(task)
         total_time_seconds = time.perf_counter() - start_time
+
+    predictions = {
+        int(idx): (float(y[idx]), float(pred_sums[idx] / pred_counts[idx]))
+        for idx in np.flatnonzero(pred_counts)
+    }
 
     metric_keys = per_fold_metrics[0].keys()
     mean_metrics = {
