@@ -166,6 +166,25 @@ class TestGetModels:
         assert model.name == "Bayesian ARD (sparse)"
         assert isinstance(model._model, ARDRegression)
 
+    def test_explicit_uninstalled_model_warns_and_is_skipped(self, monkeypatch):
+        import gsbench.models as models
+
+        monkeypatch.setitem(models._INSTALLED, "XGB", False)
+        with pytest.warns(UserWarning, match="XGB"):
+            result = get_models(["GBLUP", "XGB"])
+        assert [m.abbreviation for m in result] == ["GBLUP"]
+
+    def test_all_skips_uninstalled_models_without_warning(self, monkeypatch):
+        import warnings
+
+        import gsbench.models as models
+
+        monkeypatch.setitem(models._INSTALLED, "XGB", False)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            result = get_models("all")
+        assert "XGB" not in {m.abbreviation for m in result}
+
     def test_unknown_abbreviation_raises(self):
         with pytest.raises(ValueError):
             get_models(["NOT_A_MODEL"])

@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import shutil
+import warnings
 from pathlib import Path
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from gsbench import __version__
@@ -67,7 +69,11 @@ def run(
     # 4. Get models
     console.rule("[bold]Step 4: Selecting Models")
     model_names = models if models == "all" else [m.strip() for m in models.split(",")]
-    model_list = get_models(model_names)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", UserWarning)
+        model_list = get_models(model_names)
+    for warning in caught:
+        console.print(f"[yellow]Warning: {escape(str(warning.message))}[/yellow]")
     if not model_list:
         console.print("[red]No models available. Check installation or --models value.[/red]")
         raise typer.Exit(code=1)

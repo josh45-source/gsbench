@@ -105,3 +105,30 @@ class TestRunNumericMatrix:
         assert result.exit_code == 0, result.stdout
         assert "100 samples x 500 markers" in result.stdout
         assert (output_dir / "report.html").exists()
+
+
+class TestRunSkippedModelWarning:
+    def test_warns_when_requested_model_is_not_installed(self, tmp_path, monkeypatch):
+        import gsbench.models as models
+
+        monkeypatch.setitem(models._INSTALLED, "XGB", False)
+        result = runner.invoke(
+            app,
+            [
+                "run",
+                str(_DATA_DIR / "example_geno.csv"),
+                str(_DATA_DIR / "example_pheno.csv"),
+                "--trait",
+                "yield",
+                "--models",
+                "GBLUP,XGB",
+                "--folds",
+                "3",
+                "--output",
+                str(tmp_path / "out"),
+            ],
+        )
+
+        assert result.exit_code == 0, result.stdout
+        assert "Skipping model(s) XGB" in result.stdout
+        assert "gsbench[full]" in result.stdout
