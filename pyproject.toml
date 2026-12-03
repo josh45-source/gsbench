@@ -16,7 +16,7 @@ dependencies = [
     "numpy",
     "pandas",
     "scikit-learn",
-    "typer[all]",
+    "typer",
     "rich",
     "matplotlib",
     "seaborn",
