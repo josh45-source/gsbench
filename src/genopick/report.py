@@ -15,8 +15,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from jinja2 import Environment, FileSystemLoader, select_autoescape  # noqa: E402
 
-from gsbench import __version__  # noqa: E402
-from gsbench.crossval import BenchmarkResult  # noqa: E402
+from genopick import __version__  # noqa: E402
+from genopick.crossval import BenchmarkResult  # noqa: E402
 
 _TEMPLATES_DIR = Path(__file__).parent / "templates"
 _METRIC_KEYS = ("r", "r2", "rmse", "mae", "bias", "slope", "spearman", "nrmse")
@@ -170,7 +170,7 @@ def _write_summary_csv(results: list, path: Path) -> None:
 def generate_report(
     result: BenchmarkResult,
     output_dir: str,
-    title: str = "GS-Bench Report",
+    title: str = "genopick Report",
 ) -> Path:
     """Write an HTML report, CSV summary, and diagnostic plots into `output_dir`."""
     output_path = Path(output_dir)
@@ -204,7 +204,7 @@ def generate_report(
     html = template.render(
         title=title,
         generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
-        gsbench_version=__version__,
+        genopick_version=__version__,
         trait_name=result.trait_name,
         n_samples=result.n_samples,
         n_markers=result.n_markers,

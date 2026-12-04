@@ -63,14 +63,14 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" -m pip install --upgrade pip
           "$RUNNER_TEMP/venv/bin/python" -m pip install dist/*.whl
 
-      - name: Run gsbench on the bundled example data
+      - name: Run genopick on the bundled example data
         run: |
           export PATH="$RUNNER_TEMP/venv/bin:$PATH"
           mkdir "$RUNNER_TEMP/smoke" && cd "$RUNNER_TEMP/smoke"
-          python -c "import gsbench, sys; print(gsbench.__version__); sys.exit(f'v{gsbench.__version__}' != '${GITHUB_REF_NAME}')"
-          gsbench list-models
-          gsbench example
-          gsbench run example_geno.csv example_pheno.csv \
+          python -c "import genopick, sys; print(genopick.__version__); sys.exit(f'v{genopick.__version__}' != '${GITHUB_REF_NAME}')"
+          genopick list-models
+          genopick example
+          genopick run example_geno.csv example_pheno.csv \
             --trait yield --models GBLUP,BRR,RF --folds 3 --output out
           test -s out/report.html
           test -s out/summary.csv
@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/project/gsbench/
+      url: https://pypi.org/project/genopick/
     permissions:
       id-token: write  # required for PyPI Trusted Publishing
     steps:

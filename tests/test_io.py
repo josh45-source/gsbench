@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from gsbench.io import align_data, read_genotype, read_phenotype
+from genopick.io import align_data, read_genotype, read_phenotype
 
 SAMPLES = [f"S{i}" for i in range(1, 6)]
 MARKERS = [f"m{i}" for i in range(1, 11)]

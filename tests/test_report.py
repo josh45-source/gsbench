@@ -5,8 +5,8 @@ import csv
 import numpy as np
 import pytest
 
-from gsbench.crossval import BenchmarkResult, CVResult
-from gsbench.report import generate_report
+from genopick.crossval import BenchmarkResult, CVResult
+from genopick.report import generate_report
 
 
 def _make_cv_result(abbreviation: str, name: str, seed: int) -> CVResult:

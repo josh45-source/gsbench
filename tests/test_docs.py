@@ -25,7 +25,7 @@ def test_readme_images_exist():
 
 
 def test_readme_links_to_files_in_repo_exist():
-    paths = re.findall(r"github\.com/josh45-source/gsbench/blob/main/([\w./-]+)", README)
+    paths = re.findall(r"github\.com/josh45-source/genopick/blob/main/([\w./-]+)", README)
     assert "docs/tutorial-real-data.md" in paths
     for path in paths:
         assert (ROOT / path).is_file(), path

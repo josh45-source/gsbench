@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from typer.testing import CliRunner
 
-from gsbench.cli import _DATA_DIR, app
+from genopick.cli import _DATA_DIR, app
 
 runner = CliRunner()
 
@@ -38,7 +38,7 @@ class TestExampleCommand:
     def test_prints_benchmark_command(self, tmp_path):
         result = runner.invoke(app, ["example", "--output", str(tmp_path)])
 
-        assert "gsbench run" in result.stdout
+        assert "genopick run" in result.stdout
         assert "--trait yield" in result.stdout
 
 
@@ -110,7 +110,7 @@ class TestRunNumericMatrix:
 
 class TestRunSkippedModelWarning:
     def test_warns_when_requested_model_is_not_installed(self, tmp_path, monkeypatch):
-        import gsbench.models as models
+        import genopick.models as models
 
         monkeypatch.setitem(models._INSTALLED, "XGB", False)
         result = runner.invoke(
@@ -132,7 +132,7 @@ class TestRunSkippedModelWarning:
 
         assert result.exit_code == 0, result.stdout
         assert "Skipping model(s) XGB" in result.stdout
-        assert "gsbench[full]" in result.stdout
+        assert "genopick[full]" in result.stdout
 
 
 class TestRunInvalidChoices:
@@ -313,6 +313,6 @@ class TestVersion:
     def test_package_version_matches_installed_metadata(self):
         from importlib.metadata import version
 
-        import gsbench
+        import genopick
 
-        assert gsbench.__version__ == version("gsbench")
+        assert genopick.__version__ == version("genopick")

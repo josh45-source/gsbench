@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import warnings
 
-from gsbench.models.base import GSModel
-from gsbench.models.bayesian import BayesLasso, BayesianRidge
-from gsbench.models.ensemble import HAS_LIGHTGBM, HAS_XGBOOST, LightGBMModel, RFModel, XGBoostModel
-from gsbench.models.gblup import GBLUP
-from gsbench.models.rkhs import RKHS
+from genopick.models.base import GSModel
+from genopick.models.bayesian import BayesLasso, BayesianRidge
+from genopick.models.ensemble import HAS_LIGHTGBM, HAS_XGBOOST, LightGBMModel, RFModel, XGBoostModel
+from genopick.models.gblup import GBLUP
+from genopick.models.rkhs import RKHS
 
 AVAILABLE_MODELS: dict = {
     "GBLUP": GBLUP,
@@ -50,7 +50,7 @@ def get_models(names="all") -> list:
         if missing:
             warnings.warn(
                 f"Skipping model(s) {', '.join(missing)}: optional dependency not installed. "
-                "Install with 'pip install gsbench[full]'.",
+                "Install with 'pip install genopick[full]'.",
                 UserWarning,
                 stacklevel=2,
             )

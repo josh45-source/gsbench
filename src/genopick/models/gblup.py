@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from gsbench.models._reml import blup_weights, reml_variance_ratio
-from gsbench.models.base import GSModel
+from genopick.models._reml import blup_weights, reml_variance_ratio
+from genopick.models.base import GSModel
 
 
 class GBLUP(GSModel):

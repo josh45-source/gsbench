@@ -11,7 +11,7 @@ build/
 .mypy_cache/
 .venv/
 venv/
-gsbench_output/
+genopick_output/
 .coverage
 .coverage.*
 htmlcov/

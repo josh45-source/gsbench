@@ -1,8 +1,8 @@
 # Tutorial: benchmarking on real data (CIMMYT wheat)
 
-This tutorial runs gsbench on a public dataset of real wheat lines: the
+This tutorial runs genopick on a public dataset of real wheat lines: the
 CIMMYT wheat data distributed with the R package
-[BGLR](https://cran.r-project.org/package=BGLR). gsbench does not bundle it,
+[BGLR](https://cran.r-project.org/package=BGLR). genopick does not bundle it,
 so you download it and convert it to CSV yourself.
 
 ## The dataset
@@ -13,7 +13,7 @@ so you download it and convert it to CSV yourself.
   imputed.
 - Grain yield, averaged in each of 4 mega-environments (columns 1-4 of
   `wheat.Y`), already standardized.
-- A pedigree relationship matrix `wheat.A`, which gsbench does not use.
+- A pedigree relationship matrix `wheat.A`, which genopick does not use.
 
 ### Licence and citation
 
@@ -34,7 +34,7 @@ you comply with the GPL-3, and cite the data if you publish results:
 
 ## 1. Download and convert
 
-You need two CSV files that gsbench can read: genotypes (one row per line,
+You need two CSV files that genopick can read: genotypes (one row per line,
 one column per marker, values 0/1/2) and phenotypes (one row per line, one
 column per trait). Pick either route.
 
@@ -95,7 +95,7 @@ print(f"{geno.shape[0]} lines x {geno.shape[1]} markers; traits {list(pheno.colu
 It prints `599 lines x 1279 markers; traits ['env1', 'env2', 'env3', 'env4']`.
 
 Why multiply by 2? DArT markers are dominant presence/absence calls on
-inbred lines, so a line either carries the fragment or not. gsbench expects
+inbred lines, so a line either carries the fragment or not. genopick expects
 allele dosage (0/1/2) and computes minor allele frequency as mean dosage / 2,
 so 0/2 coding keeps the MAF filter correct. Predictions do not depend on the
 coding, because markers are centered.
@@ -103,7 +103,7 @@ coding, because markers are centered.
 ## 2. Run the benchmark
 
 ```bash
-gsbench run wheat_geno.csv wheat_pheno.csv --trait env1 --folds 5 --seed 42 --output wheat_env1
+genopick run wheat_geno.csv wheat_pheno.csv --trait env1 --folds 5 --seed 42 --output wheat_env1
 ```
 
 Repeat with `--trait env2`, `env3` or `env4` for the other environments. Add
@@ -117,5 +117,5 @@ grain yield with r of roughly 0.5 in environment 1, and kernel methods such
 as RKHS usually do somewhat better than GBLUP. You should see the same
 picture. With 599 lines, accuracy varies from fold to fold, so treat small
 differences between models with caution. See
-[Reading the results](https://github.com/josh45-source/gsbench#reading-the-results) for what each metric
+[Reading the results](https://github.com/josh45-source/genopick#reading-the-results) for what each metric
 means.

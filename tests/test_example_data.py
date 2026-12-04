@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from gsbench.cli import _DATA_DIR
+from genopick.cli import _DATA_DIR
 
 _SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "simulate_example_data.py"
 

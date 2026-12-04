@@ -140,6 +140,6 @@ behaviour).
 
 - Initial release.
 
-[0.3.0]: https://github.com/josh45-source/gsbench/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/josh45-source/gsbench/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/josh45-source/gsbench/releases/tag/v0.1.0
+[0.3.0]: https://github.com/josh45-source/genopick/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/josh45-source/genopick/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/josh45-source/genopick/releases/tag/v0.1.0

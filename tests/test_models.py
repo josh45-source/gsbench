@@ -3,11 +3,11 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from gsbench.models import AVAILABLE_MODELS, get_models
-from gsbench.models.base import GSModel
-from gsbench.models.bayesian import BayesianRidge
-from gsbench.models.gblup import GBLUP
-from gsbench.models.rkhs import RKHS, _median_heuristic_gamma
+from genopick.models import AVAILABLE_MODELS, get_models
+from genopick.models.base import GSModel
+from genopick.models.bayesian import BayesianRidge
+from genopick.models.gblup import GBLUP
+from genopick.models.rkhs import RKHS, _median_heuristic_gamma
 
 
 @pytest.fixture
@@ -105,7 +105,7 @@ class TestGBLUPScale:
 
 class TestREML:
     def test_profile_likelihood_matches_brute_force(self):
-        from gsbench.models._reml import reml_log_likelihood
+        from genopick.models._reml import reml_log_likelihood
 
         rng = np.random.default_rng(0)
         n, p = 40, 80
@@ -131,7 +131,7 @@ class TestREML:
         np.testing.assert_allclose(diffs, diffs[0], atol=1e-8)
 
     def test_recovers_known_heritability(self):
-        from gsbench.models._reml import reml_variance_ratio
+        from genopick.models._reml import reml_variance_ratio
 
         estimates = []
         for seed in range(10):
@@ -246,7 +246,7 @@ class TestGetModels:
         assert isinstance(model._model, ARDRegression)
 
     def test_explicit_uninstalled_model_warns_and_is_skipped(self, monkeypatch):
-        import gsbench.models as models
+        import genopick.models as models
 
         monkeypatch.setitem(models._INSTALLED, "XGB", False)
         with pytest.warns(UserWarning, match="XGB"):
@@ -256,7 +256,7 @@ class TestGetModels:
     def test_all_skips_uninstalled_models_without_warning(self, monkeypatch):
         import warnings
 
-        import gsbench.models as models
+        import genopick.models as models
 
         monkeypatch.setitem(models._INSTALLED, "XGB", False)
         with warnings.catch_warnings():
@@ -289,8 +289,8 @@ class TestOptionalDependencies:
         import importlib
         import sys
 
-        import gsbench.models
-        import gsbench.models.ensemble
+        import genopick.models
+        import genopick.models.ensemble
 
         for name in list(sys.modules):
             if name.split(".")[0] in {"xgboost", "lightgbm"}:
@@ -298,13 +298,13 @@ class TestOptionalDependencies:
         finder = _BrokenNativeLibFinder({"xgboost", "lightgbm"})
         sys.meta_path.insert(0, finder)
         try:
-            importlib.reload(gsbench.models.ensemble)
-            yield importlib.reload(gsbench.models)
+            importlib.reload(genopick.models.ensemble)
+            yield importlib.reload(genopick.models)
         finally:
             sys.meta_path.remove(finder)
             monkeypatch.undo()
-            importlib.reload(gsbench.models.ensemble)
-            importlib.reload(gsbench.models)
+            importlib.reload(genopick.models.ensemble)
+            importlib.reload(genopick.models)
 
     def test_broken_native_library_marks_model_unavailable(self, broken_boosting_libs):
         models = broken_boosting_libs
@@ -330,10 +330,10 @@ class TestGBLUPExampleAccuracy:
     pipeline."""
 
     def test_cv_accuracy_on_example_data_within_band(self):
-        from gsbench.cli import _DATA_DIR
-        from gsbench.crossval import cross_validate
-        from gsbench.io import align_data, read_genotype, read_phenotype
-        from gsbench.preprocess import preprocess_pipeline
+        from genopick.cli import _DATA_DIR
+        from genopick.crossval import cross_validate
+        from genopick.io import align_data, read_genotype, read_phenotype
+        from genopick.preprocess import preprocess_pipeline
 
         geno = read_genotype(_DATA_DIR / "example_geno.csv")
         pheno = read_phenotype(_DATA_DIR / "example_pheno.csv")
@@ -353,10 +353,10 @@ class TestGBLUPExampleAccuracy:
 
 class TestGBLUPvsBRROnExample:
     def test_out_of_fold_predictions_agree(self):
-        from gsbench.cli import _DATA_DIR
-        from gsbench.crossval import cross_validate
-        from gsbench.io import align_data, read_genotype, read_phenotype
-        from gsbench.preprocess import preprocess_pipeline
+        from genopick.cli import _DATA_DIR
+        from genopick.crossval import cross_validate
+        from genopick.io import align_data, read_genotype, read_phenotype
+        from genopick.preprocess import preprocess_pipeline
 
         geno = read_genotype(_DATA_DIR / "example_geno.csv")
         pheno = read_phenotype(_DATA_DIR / "example_pheno.csv")
@@ -372,12 +372,12 @@ class TestGBLUPvsBRROnExample:
 
 class TestRandomForest:
     def test_uses_all_cores_by_default(self):
-        from gsbench.models.ensemble import RFModel
+        from genopick.models.ensemble import RFModel
 
         assert RFModel().get_params()["n_jobs"] == -1
 
     def test_parallel_fit_matches_single_core(self, toy_data):
-        from gsbench.models.ensemble import RFModel
+        from genopick.models.ensemble import RFModel
 
         X, y = toy_data
         parallel = RFModel(n_estimators=50).fit(X, y).predict(X)
@@ -385,7 +385,7 @@ class TestRandomForest:
         np.testing.assert_array_equal(parallel, serial)
 
     def test_parallel_runs_are_bit_identical(self, toy_data):
-        from gsbench.models.ensemble import RFModel
+        from genopick.models.ensemble import RFModel
 
         X, y = toy_data
         runs = [RFModel(n_estimators=200).fit(X, y).predict(X) for _ in range(3)]

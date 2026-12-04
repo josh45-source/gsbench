@@ -1,0 +1,3 @@
+"""genopick: Genomic Selection Model Benchmarking CLI for Plant Breeding."""
+
+__version__ = "0.2.0"

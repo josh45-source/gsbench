@@ -1,10 +1,10 @@
-"""Simulate the example genotype/phenotype dataset bundled with gsbench.
+"""Simulate the example genotype/phenotype dataset bundled with genopick.
 
 Run from the repository root:
 
     python scripts/simulate_example_data.py [--out-dir DIR]
 
-By default it overwrites src/gsbench/data/example_geno.csv and example_pheno.csv. The
+By default it overwrites src/genopick/data/example_geno.csv and example_pheno.csv. The
 output is fully determined by SEED, so rerunning reproduces the files
 exactly.
 
@@ -58,7 +58,7 @@ HEIGHT_N_QTL = 4
 HEIGHT_QTL_SHARE = 0.4  # of genetic variance
 HEIGHT_N_POLYGENIC = 500
 
-OUT_DIR = Path(__file__).resolve().parents[1] / "src" / "gsbench" / "data"
+OUT_DIR = Path(__file__).resolve().parents[1] / "src" / "genopick" / "data"
 
 
 def _founders(rng: np.random.Generator) -> tuple[np.ndarray, list[np.ndarray]]:
