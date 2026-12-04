@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 from sklearn.metrics import pairwise_distances
 
-from gsbench.models._reml import blup_weights, reml_log_likelihood, reml_variance_ratio
-from gsbench.models.base import GSModel
+from genopick.models._reml import blup_weights, reml_log_likelihood, reml_variance_ratio
+from genopick.models.base import GSModel
 
 # Multipliers applied to the median-heuristic gamma (see _median_heuristic_gamma)
 # to build the bandwidth search grid. A fixed absolute grid like

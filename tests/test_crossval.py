@@ -3,9 +3,9 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from gsbench.crossval import BenchmarkResult, CVResult, benchmark, cross_validate
-from gsbench.models.bayesian import BayesianRidge
-from gsbench.models.gblup import GBLUP
+from genopick.crossval import BenchmarkResult, CVResult, benchmark, cross_validate
+from genopick.models.bayesian import BayesianRidge
+from genopick.models.gblup import GBLUP
 
 
 @pytest.fixture
@@ -185,7 +185,7 @@ class TestFoldStructure:
 class TestSeedReproducibility:
     @pytest.mark.parametrize("n_repeats", [1, 2])
     def test_same_seed_gives_identical_results(self, regression_data, n_repeats):
-        from gsbench.models.ensemble import RFModel
+        from genopick.models.ensemble import RFModel
 
         X, y = regression_data
         runs = [

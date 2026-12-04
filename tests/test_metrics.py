@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from gsbench.metrics import compute_metrics
+from genopick.metrics import compute_metrics
 
 
 class TestComputeMetrics:

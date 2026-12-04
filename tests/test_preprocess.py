@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from gsbench.preprocess import (
+from genopick.preprocess import (
     filter_markers,
     impute_missing,
     preprocess_pipeline,

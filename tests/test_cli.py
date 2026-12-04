@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from typer.testing import CliRunner
 
-from gsbench.cli import _DATA_DIR, app
+from genopick.cli import _DATA_DIR, app
 
 runner = CliRunner()
 
@@ -38,7 +38,7 @@ class TestExampleCommand:
     def test_prints_benchmark_command(self, tmp_path):
         result = runner.invoke(app, ["example", "--output", str(tmp_path)])
 
-        assert "gsbench run" in result.stdout
+        assert "genopick run" in result.stdout
         assert "--trait yield" in result.stdout
 
 
@@ -49,6 +49,14 @@ class TestListModelsCommand:
         assert result.exit_code == 0
         for abbreviation in ("GBLUP", "BRR", "BL", "RKHS", "RF", "XGB", "LGBM"):
             assert abbreviation in result.stdout
+
+    def test_marks_bl_experimental_and_brr_as_alias(self):
+        result = runner.invoke(app, ["list-models"], env={"COLUMNS": "200"})
+
+        assert result.exit_code == 0
+        lines = {line.split()[1]: line for line in result.stdout.splitlines() if "│" in line}
+        assert "Experimental" in lines["BL"]
+        assert "Alias for GBLUP" in lines["BRR"]
 
 
 class TestRunCommandEndToEnd:
@@ -110,7 +118,7 @@ class TestRunNumericMatrix:
 
 class TestRunSkippedModelWarning:
     def test_warns_when_requested_model_is_not_installed(self, tmp_path, monkeypatch):
-        import gsbench.models as models
+        import genopick.models as models
 
         monkeypatch.setitem(models._INSTALLED, "XGB", False)
         result = runner.invoke(
@@ -132,7 +140,7 @@ class TestRunSkippedModelWarning:
 
         assert result.exit_code == 0, result.stdout
         assert "Skipping model(s) XGB" in result.stdout
-        assert "gsbench[full]" in result.stdout
+        assert "genopick[full]" in result.stdout
 
 
 class TestRunInvalidChoices:
@@ -313,6 +321,32 @@ class TestVersion:
     def test_package_version_matches_installed_metadata(self):
         from importlib.metadata import version
 
-        import gsbench
+        import genopick
 
-        assert gsbench.__version__ == version("gsbench")
+        assert genopick.__version__ == version("genopick")
+
+
+class TestGsbenchAlias:
+    """The deprecated `gsbench` command warns, then behaves exactly like `genopick`."""
+
+    def test_entry_point_is_registered(self):
+        from importlib.metadata import entry_points
+
+        scripts = {ep.name: ep.value for ep in entry_points(group="console_scripts")}
+        assert scripts["genopick"] == "genopick.cli:app"
+        assert scripts["gsbench"] == "genopick.cli:gsbench_alias"
+
+    def test_warns_and_runs_genopick(self):
+        import subprocess
+        import sys
+
+        code = (
+            "import sys; sys.argv = ['gsbench', 'list-models']; "
+            "from genopick.cli import gsbench_alias; gsbench_alias()"
+        )
+        proc = subprocess.run(
+            [sys.executable, "-c", code], capture_output=True, text=True, timeout=120
+        )
+        assert proc.returncode == 0, proc.stderr
+        assert "deprecated" in proc.stderr and "genopick" in proc.stderr
+        assert "GBLUP" in proc.stdout

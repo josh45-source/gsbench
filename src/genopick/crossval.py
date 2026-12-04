@@ -11,7 +11,7 @@ from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeEl
 from rich.table import Table
 from sklearn.model_selection import KFold, RepeatedKFold
 
-from gsbench.metrics import compute_metrics
+from genopick.metrics import compute_metrics
 
 console = Console()
 
@@ -153,7 +153,7 @@ def benchmark(
 
 
 def _print_summary_table(results: list) -> None:
-    table = Table(title="GS-Bench Model Comparison")
+    table = Table(title="genopick Model Comparison")
     table.add_column("Model", style="bold")
     table.add_column("r", justify="right")
     table.add_column("r2", justify="right")

@@ -1,8 +1,9 @@
-"""Command-line interface for gsbench."""
+"""Command-line interface for genopick."""
 
 from __future__ import annotations
 
 import shutil
+import sys
 from enum import Enum
 import warnings
 from pathlib import Path
@@ -12,14 +13,20 @@ from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
-from gsbench import __version__
-from gsbench.crossval import BenchmarkResult, benchmark
-from gsbench.io import align_data, read_genotype, read_phenotype
-from gsbench.models import AVAILABLE_MODELS, get_available_models, get_models
-from gsbench.preprocess import preprocess_pipeline
-from gsbench.report import generate_report
+from genopick import __version__
+from genopick.crossval import BenchmarkResult, benchmark
+from genopick.io import align_data, read_genotype, read_phenotype
+from genopick.models import (
+    AVAILABLE_MODELS,
+    MODEL_ALIASES,
+    MODEL_NOTES,
+    get_available_models,
+    get_models,
+)
+from genopick.preprocess import preprocess_pipeline
+from genopick.report import generate_report
 
-app = typer.Typer(help="GS-Bench: Genomic Selection Model Benchmarking CLI for Plant Breeding")
+app = typer.Typer(help="genopick: Genomic Selection Model Benchmarking CLI for Plant Breeding")
 console = Console()
 
 _DATA_DIR = Path(__file__).parent / "data"
@@ -56,12 +63,12 @@ def run(
     max_missing: float = typer.Option(0.2, help="Max missingness threshold"),
     impute: ImputeMethod = typer.Option(ImputeMethod.mean, help="Imputation method"),
     scale: ScaleMethod = typer.Option(ScaleMethod.center, help="Genotype scaling"),
-    output: Path = typer.Option("gsbench_output", help="Output directory"),
+    output: Path = typer.Option("genopick_output", help="Output directory"),
     seed: int = typer.Option(42, help="Random seed"),
     format: GenotypeFormat = typer.Option(GenotypeFormat.auto, help="Genotype file format"),
 ) -> None:
     """Benchmark genomic selection models on your genotype/phenotype data."""
-    console.print(f"[bold cyan]GS-Bench v{__version__}[/bold cyan]")
+    console.print(f"[bold cyan]genopick v{__version__}[/bold cyan]")
 
     # 1. Read data
     console.rule("[bold]Step 1: Loading Data")
@@ -124,7 +131,7 @@ def run(
 
     # 6. Generate report
     console.rule("[bold]Step 6: Generating Report")
-    report_dir = generate_report(result, str(output), title=f"GS-Bench Report: {trait}")
+    report_dir = generate_report(result, str(output), title=f"genopick Report: {trait}")
     console.print(f"[green]Report written to {report_dir / 'report.html'}[/green]")
 
     # 7. Print summary to console
@@ -168,15 +175,18 @@ def list_models() -> None:
     table.add_column("Abbreviation", style="bold")
     table.add_column("Name")
     table.add_column("Status")
+    table.add_column("Notes")
+
+    def status(abbr: str) -> str:
+        return "[green]installed[/green]" if abbr in installed else "[yellow]requires extra[/yellow]"
 
     for abbr, cls in AVAILABLE_MODELS.items():
-        status = (
-            "[green]installed[/green]" if abbr in installed else "[yellow]requires extra[/yellow]"
-        )
-        table.add_row(abbr, cls.name, status)
+        table.add_row(abbr, cls.name, status(abbr), MODEL_NOTES.get(abbr, ""))
+    for alias, target in MODEL_ALIASES.items():
+        table.add_row(alias, f"= {target}", status(target), MODEL_NOTES.get(alias, ""))
 
     console.print(table)
-    console.print("Install optional models: [bold]pip install gsbench\\[full][/bold]")
+    console.print("Install optional models: [bold]pip install genopick\\[full][/bold]")
 
 
 @app.command()
@@ -196,11 +206,23 @@ def example(
     console.print(f"  {pheno_dest}")
     console.print("\nRun the benchmark with:\n")
     console.print(
-        f"  gsbench run {geno_dest} {pheno_dest} --trait yield --models GBLUP,BRR,RF --folds 5"
+        f"  genopick run {geno_dest} {pheno_dest} --trait yield --models GBLUP,RKHS,RF --folds 5"
     )
 
 
 def main() -> None:
+    app()
+
+
+GSBENCH_DEPRECATION = (
+    "Warning: the 'gsbench' command is deprecated because gsbench was renamed to genopick. "
+    "Use 'genopick' instead; 'gsbench' will be removed in the next release."
+)
+
+
+def gsbench_alias() -> None:
+    """Entry point of the deprecated ``gsbench`` command: warn on stderr, then run genopick."""
+    print(GSBENCH_DEPRECATION, file=sys.stderr)
     app()
 
 

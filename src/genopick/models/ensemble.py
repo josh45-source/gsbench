@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 from sklearn.ensemble import RandomForestRegressor
 
-from gsbench.models.base import GSModel
+from genopick.models.base import GSModel
 
 
 class RFModel(GSModel):
@@ -57,7 +57,7 @@ class XGBoostModel(GSModel):
 
     def __init__(self, **kwargs):
         if not HAS_XGBOOST:
-            raise ImportError("xgboost is not installed. Install with 'pip install gsbench[full]'.")
+            raise ImportError("xgboost is not installed. Install with 'pip install genopick[full]'.")
         self._model = XGBRegressor(**kwargs)
 
     def fit(self, X_train, y_train):
@@ -88,7 +88,7 @@ class LightGBMModel(GSModel):
     def __init__(self, **kwargs):
         if not HAS_LIGHTGBM:
             raise ImportError(
-                "lightgbm is not installed. Install with 'pip install gsbench[full]'."
+                "lightgbm is not installed. Install with 'pip install genopick[full]'."
             )
         self._model = LGBMRegressor(**kwargs)
 

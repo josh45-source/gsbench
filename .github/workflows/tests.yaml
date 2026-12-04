@@ -32,11 +32,18 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install libomp
 
-      - name: Install gsbench
+      - name: Install genopick
         run: python -m pip install -e ".[dev,full]"
 
       - name: Run ruff check
         run: python -m ruff check .
 
       - name: Run pytest
-        run: python -m pytest --cov=gsbench --cov-report=term-missing
+        run: python -m pytest --cov=genopick --cov-report=term-missing
+
+      - name: Build the legacy gsbench package
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: |
+          python -m pip install build twine
+          python -m build --outdir legacy-dist legacy/gsbench
+          python -m twine check --strict legacy-dist/*

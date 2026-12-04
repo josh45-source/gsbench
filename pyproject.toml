@@ -3,8 +3,8 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gsbench"
-version = "0.2.0"
+name = "genopick"
+version = "0.3.0"
 description = "Genomic Selection Model Benchmarking CLI for Plant Breeding"
 readme = "README.md"
 license = { text = "MIT" }
@@ -34,17 +34,19 @@ dev = [
 ]
 
 [project.scripts]
-gsbench = "gsbench.cli:app"
+genopick = "genopick.cli:app"
+# Deprecated alias, kept for one release after the rename from gsbench.
+gsbench = "genopick.cli:gsbench_alias"
 
 [project.urls]
-Homepage = "https://github.com/josh45-source/gsbench"
-Issues = "https://github.com/josh45-source/gsbench/issues"
+Homepage = "https://github.com/josh45-source/genopick"
+Issues = "https://github.com/josh45-source/genopick/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-gsbench = ["templates/*.html", "data/*.csv"]
+genopick = ["templates/*.html", "data/*.csv"]
 
 [tool.ruff]
 line-length = 100
