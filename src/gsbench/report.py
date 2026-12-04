@@ -36,10 +36,14 @@ def _model_comparison_barplot(results: list, path: Path) -> None:
     ]
 
     fig, ax = plt.subplots(figsize=(max(4, len(labels) * 1.2), 4))
-    ax.bar(labels, means, yerr=errs, capsize=4, color="#4C72B0")
+    ax.bar(labels, means, color="#4C72B0", label="Mean r over folds")
+    ax.errorbar(
+        labels, means, yerr=errs, fmt="none", ecolor="black", capsize=4, label="±1 SD across folds"
+    )
     ax.axhline(0, color="black", linewidth=0.8)
     ax.set_ylabel("Prediction accuracy (r)")
     ax.set_title("Model comparison: prediction accuracy")
+    ax.legend(loc="lower right", fontsize="small")
     fig.tight_layout()
     _save_fig(fig, path)
 
@@ -49,9 +53,15 @@ def _model_comparison_boxplot(results: list, path: Path) -> None:
     data = [[f["r"] for f in r.per_fold_metrics] for r in results]
 
     fig, ax = plt.subplots(figsize=(max(4, len(labels) * 1.2), 4))
-    ax.boxplot(data, tick_labels=labels)
+    # Whiskers span min-max; every fold is also drawn as a dot.
+    ax.boxplot(data, tick_labels=labels, whis=(0, 100), showfliers=False)
+    # Overlay each fold's r as a dot, jittered horizontally so they don't overlap.
+    jitter = np.random.default_rng(0)
+    for position, values in enumerate(data, start=1):
+        x = position + jitter.uniform(-0.12, 0.12, size=len(values))
+        ax.scatter(x, values, s=14, alpha=0.7, color="#4C72B0", zorder=3)
     ax.set_ylabel("Prediction accuracy (r)")
-    ax.set_title("Prediction accuracy across folds")
+    ax.set_title("Prediction accuracy across folds (dots = folds)")
     fig.tight_layout()
     _save_fig(fig, path)
 
@@ -82,15 +92,15 @@ def _predicted_vs_observed(results: list, path: Path) -> None:
     _save_fig(fig, path)
 
 
-def _bias_plot(results: list, path: Path) -> None:
+def _calibration_plot(results: list, path: Path) -> None:
     labels = [r.model_abbreviation for r in results]
     slopes = [r.mean_metrics.get("slope", np.nan) for r in results]
 
     fig, ax = plt.subplots(figsize=(max(4, len(labels) * 1.2), 4))
     ax.bar(labels, slopes, color="#C44E52")
     ax.axhline(1.0, color="black", linestyle="--", linewidth=1, label="Ideal slope = 1")
-    ax.set_ylabel("Regression slope (observed ~ predicted)")
-    ax.set_title("Bias diagnostic")
+    ax.set_ylabel("Slope of observed on predicted")
+    ax.set_title("Calibration (slope)")
     ax.legend()
     fig.tight_layout()
     _save_fig(fig, path)
@@ -108,13 +118,40 @@ def _runtime_comparison(results: list, path: Path) -> None:
     _save_fig(fig, path)
 
 
-_PLOT_BUILDERS = {
-    "model_comparison_barplot": _model_comparison_barplot,
-    "model_comparison_boxplot": _model_comparison_boxplot,
-    "predicted_vs_observed": _predicted_vs_observed,
-    "bias_plot": _bias_plot,
-    "runtime_comparison": _runtime_comparison,
-}
+# (file name, heading, one-line explanation, builder), in report order.
+_PLOTS = [
+    (
+        "model_comparison_barplot",
+        "Model comparison",
+        "Mean prediction accuracy (Pearson r) per model; error bars show ±1 SD across CV folds.",
+        _model_comparison_barplot,
+    ),
+    (
+        "model_comparison_boxplot",
+        "Accuracy across folds",
+        "Distribution of r over the CV folds; each dot is one fold.",
+        _model_comparison_boxplot,
+    ),
+    (
+        "predicted_vs_observed",
+        "Predicted vs observed",
+        "Out-of-fold predictions against observed phenotypes; the dashed line is y = x.",
+        _predicted_vs_observed,
+    ),
+    (
+        "calibration_slope",
+        "Calibration (slope)",
+        "Slope of observed on predicted: 1 is well calibrated, above 1 means predictions "
+        "are too compressed (over-shrunk), below 1 too spread out (over-fitted).",
+        _calibration_plot,
+    ),
+    (
+        "runtime_comparison",
+        "Runtime",
+        "Total cross-validation wall-clock time per model.",
+        _runtime_comparison,
+    ),
+]
 
 
 def _write_summary_csv(results: list, path: Path) -> None:
@@ -142,12 +179,19 @@ def generate_report(
 
     results = result.results
 
-    plot_b64: dict = {}
+    plots: list = []
     if results:
-        for plot_name, builder in _PLOT_BUILDERS.items():
+        for plot_name, heading, caption, builder in _PLOTS:
             plot_path = plots_dir / f"{plot_name}.png"
             builder(results, plot_path)
-            plot_b64[plot_name] = base64.b64encode(plot_path.read_bytes()).decode("ascii")
+            plots.append(
+                {
+                    "name": plot_name,
+                    "heading": heading,
+                    "caption": caption,
+                    "image_b64": base64.b64encode(plot_path.read_bytes()).decode("ascii"),
+                }
+            )
 
     _write_summary_csv(results, output_path / "summary.csv")
 
@@ -167,7 +211,7 @@ def generate_report(
         preprocessing_summary=result.preprocessing_summary,
         results=results,
         metric_keys=_METRIC_KEYS,
-        plots=plot_b64,
+        plots=plots,
     )
 
     (output_path / "report.html").write_text(html, encoding="utf-8")

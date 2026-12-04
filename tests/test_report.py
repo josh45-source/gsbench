@@ -83,7 +83,7 @@ class TestGenerateReport:
             "model_comparison_barplot.png",
             "model_comparison_boxplot.png",
             "predicted_vs_observed.png",
-            "bias_plot.png",
+            "calibration_slope.png",
             "runtime_comparison.png",
         ]
         for plot_name in expected_plots:
@@ -101,6 +101,18 @@ class TestGenerateReport:
         assert "BRR" in html
         assert "yield" in html
         assert "data:image/png;base64," in html
+
+    def test_plots_have_headings_and_explanations(self, tmp_path, mock_benchmark_result):
+        output_dir = tmp_path / "report_out"
+        generate_report(mock_benchmark_result, str(output_dir))
+
+        html = (output_dir / "report.html").read_text(encoding="utf-8")
+        assert "<h3>Calibration (slope)</h3>" in html
+        assert "Bias Plot" not in html
+        assert "1 is well calibrated" in html
+        assert "±1 SD across CV folds" in html
+        assert "each dot is one fold" in html
+        assert html.count('<p class="caption">') == 5
 
     def test_summary_csv_has_one_row_per_model(self, tmp_path, mock_benchmark_result):
         output_dir = tmp_path / "report_out"

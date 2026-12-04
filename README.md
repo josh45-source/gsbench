@@ -130,8 +130,9 @@ Predicted vs. observed phenotypes per model:
 
 ![Predicted vs observed](https://raw.githubusercontent.com/josh45-source/gsbench/main/docs/images/predicted_vs_observed.png)
 
-The full HTML report also includes a boxplot of per-fold accuracy, a bias
-diagnostic, a runtime comparison, and per-model detail tables.
+The full HTML report also includes a boxplot of per-fold accuracy (each fold
+drawn as a dot), a calibration (slope) plot, a runtime comparison, and
+per-model detail tables. Every plot has a one-line explanation.
 
 ## License
 
