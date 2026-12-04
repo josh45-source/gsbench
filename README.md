@@ -10,6 +10,10 @@ genopick cross-validates genomic selection models on your genotype/phenotype
 data and produces a comparison report with prediction accuracy, bias
 diagnostics, and plots from a single command.
 
+> genopick was called **gsbench** until 0.3.0. See the
+> [CHANGELOG](https://github.com/josh45-source/genopick/blob/main/CHANGELOG.md)
+> for how to migrate.
+
 ## Installation
 
 ```bash

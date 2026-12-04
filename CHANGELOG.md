@@ -7,8 +7,34 @@ behaviour).
 
 ## [0.3.0] - Unreleased
 
+### Renamed to genopick
+
+The project is now called **genopick** (PyPI package, import name, CLI
+command and repository). To migrate:
+
+1. `pip uninstall gsbench`, then `pip install genopick` (or
+   `pip install "genopick[full]"`).
+2. Replace `gsbench` with `genopick` in commands (`genopick run ...`) and
+   imports (`import genopick`, `from genopick.models import GBLUP`).
+3. The default output folder is now `genopick_output/`; pass `--output` to
+   keep using another one.
+4. Update links to `https://github.com/josh45-source/genopick` (GitHub
+   redirects the old address).
+
+For one release, genopick also installs a `gsbench` command that prints a
+deprecation warning and runs genopick. A final `gsbench` 0.2.1 release on
+PyPI installs genopick and re-exports it under the old import name, with a
+warning, so `pip install -U gsbench` keeps existing scripts working.
+
 ### Changed (behaviour)
 
+- **BRR is an alias for GBLUP** and is no longer in the default model list
+  (`--models all`). `--models BRR` runs GBLUP with a warning, and
+  `GBLUP,BRR` runs GBLUP once. The `BayesianRidge` class stays in the
+  Python API.
+- **BL is marked experimental** in the README and `genopick list-models`:
+  it tends to overfit (slope < 1, negative r2 on the example data).
+  `list-models` has a new Notes column.
 - **GBLUP, BRR and RKHS estimate their shrinkage by REML** on each training
   fold (never the test fold). GBLUP previously used a fixed alpha = 1, which
   over-shrank or under-shrank depending on the data; RKHS chose its alpha and
@@ -17,8 +43,8 @@ behaviour).
 - **BRR is now RR-BLUP with REML shrinkage** instead of scikit-learn's
   `BayesianRidge`, which interpolates the training data when markers
   outnumber lines (its evidence maximum has the noise variance near 0). BRR
-  is the marker-effect form of GBLUP, so the two now give the same
-  predictions.
+  is the marker-effect form of GBLUP, so the two give the same predictions
+  (hence the alias above).
 - `RKHS` no longer takes a `cv` argument.
 - The bundled example data is replaced by a realistic simulation: 400 lines
   x 2000 SNPs with linkage disequilibrium and mild population structure;
@@ -61,6 +87,10 @@ behaviour).
 
 - GitHub Actions bumped to versions that run on Node 24 (checkout v6,
   setup-python v6, upload-artifact v6, download-artifact v7).
+- Dependabot updates the GitHub Actions versions monthly.
+- New `release-gsbench-legacy.yml` publishes the final `gsbench` release
+  from `legacy/gsbench` on tags like `v0.2.1-gsbench`; `release.yml` ignores
+  those tags.
 
 ## [0.2.0] - 2026-12-04
 
