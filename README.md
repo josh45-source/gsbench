@@ -101,10 +101,10 @@ them.
 
 | Abbreviation | Model | Notes |
 |---|---|---|
-| GBLUP | Genomic BLUP | Kernel ridge regression on the genomic relationship matrix `G = ZZ'/p` |
-| BRR | Bayesian Ridge Regression | `sklearn.linear_model.BayesianRidge` on marker dosages |
+| GBLUP | Genomic BLUP | BLUP with the genomic relationship matrix `G = ZZ'/p`; shrinkage (variance ratio) estimated by REML on each training fold |
+| BRR | Bayesian Ridge Regression | Ridge regression on marker effects (RR-BLUP) with REML-estimated shrinkage. The marker-effect form of GBLUP, so it gives the same predictions |
 | BL | Bayesian ARD (sparse) | `sklearn.linear_model.ARDRegression`: sparse Bayesian regression with a per-marker prior precision (automatic relevance determination). Not a Bayesian LASSO; the `BL` abbreviation is kept for compatibility |
-| RKHS | RKHS (Gaussian Kernel) | Kernel ridge regression with an RBF kernel; bandwidth chosen by internal CV |
+| RKHS | RKHS (Gaussian Kernel) | Kernel BLUP with an RBF kernel; bandwidth and shrinkage chosen by REML on each training fold |
 | RF | Random Forest | `sklearn.ensemble.RandomForestRegressor` (500 trees) |
 | XGB | XGBoost | Requires `pip install gsbench[full]` |
 | LGBM | LightGBM | Requires `pip install gsbench[full]` |

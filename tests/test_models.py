@@ -64,12 +64,17 @@ class TestGBLUPScale:
     fit_intercept, so a non-zero-mean y produced predictions clustered near
     0 (RMSE ~190 on a trait with mean ~190) even though the correlation
     looked fine. GBLUP predictions should land on the same scale as BRR's.
+
+    These tests use a fixed alpha so they check intercept handling only. On
+    this fixture (iid markers, n=60, no relatedness) the genetic and residual
+    variances are not identifiable, and REML correctly shrinks predictions
+    to near-flat; REML itself is tested in TestREML.
     """
 
     def test_gblup_and_brr_predictions_have_similar_scale(self, offset_trait_data):
         X, y = offset_trait_data
 
-        gblup = GBLUP().fit(X, y)
+        gblup = GBLUP(alpha=1.0).fit(X, y)
         brr = BayesianRidge().fit(X, y)
 
         gblup_preds = gblup.predict(X)
@@ -90,12 +95,86 @@ class TestGBLUPScale:
 
     def test_gblup_rmse_is_not_orders_of_magnitude_off(self, offset_trait_data):
         X, y = offset_trait_data
-        gblup = GBLUP().fit(X, y)
+        gblup = GBLUP(alpha=1.0).fit(X, y)
         preds = gblup.predict(X)
         rmse = np.sqrt(np.mean((preds - y) ** 2))
         # A correctly-scaled fit should have in-sample RMSE well below the
         # trait's own standard deviation; the old bug gave RMSE ~= y.mean().
         assert rmse < y.std()
+
+
+class TestREML:
+    def test_profile_likelihood_matches_brute_force(self):
+        from gsbench.models._reml import reml_log_likelihood
+
+        rng = np.random.default_rng(0)
+        n, p = 40, 80
+        X = rng.integers(0, 3, size=(n, p)).astype(float)
+        Z = X - X.mean(axis=0)
+        K = Z @ Z.T / p
+        y = 3.0 + Z @ rng.normal(scale=0.3, size=p) + rng.normal(size=n)
+        one = np.ones(n)
+
+        def brute_force(delta):
+            # REML log-likelihood with s_g profiled out, from the textbook formula.
+            H = K + delta * np.eye(n)
+            H_inv = np.linalg.inv(H)
+            P = H_inv - np.outer(H_inv @ one, one @ H_inv) / (one @ H_inv @ one)
+            s_g = y @ P @ y / (n - 1)
+            return -0.5 * (
+                (n - 1) * np.log(s_g) + np.linalg.slogdet(H)[1] + np.log(one @ H_inv @ one)
+            )
+
+        deltas = [0.05, 0.3, 1.0, 3.0, 10.0]
+        diffs = [brute_force(d) - reml_log_likelihood(K, y, d) for d in deltas]
+        # Equal up to an additive constant that does not depend on delta.
+        np.testing.assert_allclose(diffs, diffs[0], atol=1e-8)
+
+    def test_recovers_known_heritability(self):
+        from gsbench.models._reml import reml_variance_ratio
+
+        estimates = []
+        for seed in range(10):
+            rng = np.random.default_rng(seed)
+            n, p = 400, 1000
+            X = rng.binomial(2, rng.uniform(0.1, 0.5, size=p), size=(n, p)).astype(float)
+            Z = X - X.mean(axis=0)
+            g = Z @ rng.normal(size=p)
+            y = 10.0 + g / g.std() + rng.normal(size=n)  # h2 = 0.5
+            estimates.append(reml_variance_ratio(Z @ Z.T / p, y).h2)
+        assert np.mean(estimates) == pytest.approx(0.5, abs=0.07)
+
+    def test_gblup_and_brr_give_the_same_predictions(self, offset_trait_data):
+        X, y = offset_trait_data
+        X_train, y_train, X_test = X[:45], y[:45], X[45:]
+        gblup = GBLUP().fit(X_train, y_train)
+        brr = BayesianRidge().fit(X_train, y_train)
+        np.testing.assert_allclose(gblup.predict(X_test), brr.predict(X_test), rtol=1e-6)
+
+    def test_brr_does_not_interpolate_when_markers_outnumber_samples(self):
+        # scikit-learn's BayesianRidge converged to a near-zero noise variance
+        # here and reproduced the training phenotypes almost exactly.
+        rng = np.random.default_rng(3)
+        n, p = 80, 500
+        X = rng.binomial(2, 0.3, size=(n, p)).astype(float)
+        y = 5.0 + 0.1 * (X[:, :5] @ rng.normal(size=5)) + rng.normal(size=n)
+        brr = BayesianRidge().fit(X, y)
+        in_sample_r2 = 1 - np.sum((brr.predict(X) - y) ** 2) / np.sum((y - y.mean()) ** 2)
+        assert in_sample_r2 < 0.9
+
+    @pytest.mark.parametrize("model_cls", [GBLUP, BayesianRidge, RKHS])
+    def test_fixed_alpha_is_used_as_given(self, model_cls, toy_data):
+        X, y = toy_data
+        model = model_cls(alpha=2.5).fit(X, y)
+        assert model.get_params()["alpha"] == 2.5
+
+    @pytest.mark.parametrize("model_cls", [GBLUP, BayesianRidge, RKHS])
+    def test_default_alpha_is_estimated_per_fit(self, model_cls, offset_trait_data):
+        X, y = offset_trait_data
+        a = model_cls().fit(X[:40], y[:40]).get_params()["alpha"]
+        b = model_cls().fit(X[20:], y[20:]).get_params()["alpha"]
+        assert a > 0 and b > 0
+        assert a != b
 
 
 class TestRKHSGamma:
@@ -244,8 +323,9 @@ class TestOptionalDependencies:
 
 class TestGBLUPExampleAccuracy:
     """Pins GBLUP's cross-validated accuracy on the bundled example data
-    (default preprocessing, 5 folds, seed 42). Observed: r = 0.464,
-    Spearman = 0.442, rmse = 0.801 (trait SD 0.900). The band absorbs floating-point and
+    (default preprocessing, 5 folds, seed 42). Observed: r = 0.466,
+    Spearman = 0.442, rmse = 0.799 (trait SD 0.900), slope = 1.02 (REML
+    shrinkage gives calibrated predictions). The band absorbs floating-point and
     library-version noise but catches a real change in GBLUP or the
     pipeline."""
 
@@ -263,8 +343,28 @@ class TestGBLUPExampleAccuracy:
         result = cross_validate(X, y, GBLUP(), n_folds=5, random_state=42, verbose=False)
 
         assert len(result.per_fold_metrics) == 5
-        assert result.mean_metrics["r"] == pytest.approx(0.464, abs=0.03)
+        assert result.mean_metrics["r"] == pytest.approx(0.466, abs=0.03)
         assert result.mean_metrics["spearman"] == pytest.approx(0.442, abs=0.03)
-        assert result.mean_metrics["rmse"] == pytest.approx(0.801, abs=0.02)
+        assert result.mean_metrics["rmse"] == pytest.approx(0.799, abs=0.02)
+        assert 0.85 <= result.mean_metrics["slope"] <= 1.2
         # Not worse than always predicting the training mean.
         assert result.mean_metrics["rmse"] <= y.std() * 1.01
+
+
+class TestGBLUPvsBRROnExample:
+    def test_out_of_fold_predictions_agree(self):
+        from gsbench.cli import _DATA_DIR
+        from gsbench.crossval import cross_validate
+        from gsbench.io import align_data, read_genotype, read_phenotype
+        from gsbench.preprocess import preprocess_pipeline
+
+        geno = read_genotype(_DATA_DIR / "example_geno.csv")
+        pheno = read_phenotype(_DATA_DIR / "example_pheno.csv")
+        for trait in ("yield", "height"):
+            X, y, _ = align_data(geno, pheno, trait)
+            X = preprocess_pipeline(X, geno["markers"])["X_processed"]
+            preds = []
+            for model in (GBLUP(), BayesianRidge()):
+                result = cross_validate(X, y, model, n_folds=5, random_state=42, verbose=False)
+                preds.append([result.predictions[i][1] for i in range(len(y))])
+            assert np.corrcoef(preds[0], preds[1])[0, 1] > 0.9, trait
