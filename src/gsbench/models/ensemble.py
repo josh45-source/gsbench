@@ -14,9 +14,11 @@ class RFModel(GSModel):
     name = "Random Forest"
     abbreviation = "RF"
 
-    def __init__(self, n_estimators: int = 500, random_state: int = 42, **kwargs):
+    def __init__(self, n_estimators: int = 500, random_state: int = 42, n_jobs: int = -1, **kwargs):
+        # n_jobs=-1 grows trees on all CPU cores. Each tree is seeded from
+        # random_state, so fitting stays deterministic.
         self._model = RandomForestRegressor(
-            n_estimators=n_estimators, random_state=random_state, **kwargs
+            n_estimators=n_estimators, random_state=random_state, n_jobs=n_jobs, **kwargs
         )
 
     def fit(self, X_train, y_train):
@@ -24,7 +26,16 @@ class RFModel(GSModel):
         return self
 
     def predict(self, X_test) -> np.ndarray:
-        return self._model.predict(np.asarray(X_test, dtype=float))
+        # Parallel prediction sums the trees' outputs in thread-completion
+        # order, which changes the last bits from run to run. Predict on one
+        # thread so a fixed seed gives bit-identical results; it is cheap
+        # next to fitting.
+        n_jobs = self._model.n_jobs
+        self._model.set_params(n_jobs=1)
+        try:
+            return self._model.predict(np.asarray(X_test, dtype=float))
+        finally:
+            self._model.set_params(n_jobs=n_jobs)
 
     def get_params(self) -> dict:
         return self._model.get_params()

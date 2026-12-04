@@ -368,3 +368,26 @@ class TestGBLUPvsBRROnExample:
                 result = cross_validate(X, y, model, n_folds=5, random_state=42, verbose=False)
                 preds.append([result.predictions[i][1] for i in range(len(y))])
             assert np.corrcoef(preds[0], preds[1])[0, 1] > 0.9, trait
+
+
+class TestRandomForest:
+    def test_uses_all_cores_by_default(self):
+        from gsbench.models.ensemble import RFModel
+
+        assert RFModel().get_params()["n_jobs"] == -1
+
+    def test_parallel_fit_matches_single_core(self, toy_data):
+        from gsbench.models.ensemble import RFModel
+
+        X, y = toy_data
+        parallel = RFModel(n_estimators=50).fit(X, y).predict(X)
+        serial = RFModel(n_estimators=50, n_jobs=1).fit(X, y).predict(X)
+        np.testing.assert_array_equal(parallel, serial)
+
+    def test_parallel_runs_are_bit_identical(self, toy_data):
+        from gsbench.models.ensemble import RFModel
+
+        X, y = toy_data
+        runs = [RFModel(n_estimators=200).fit(X, y).predict(X) for _ in range(3)]
+        for run in runs[1:]:
+            np.testing.assert_array_equal(run, runs[0])
