@@ -307,3 +307,12 @@ class TestRunSeedReproducibility:
                 rows.append([row[:-1] for row in csv.reader(fh)])
 
         assert rows[0] == rows[1]
+
+
+class TestVersion:
+    def test_package_version_matches_installed_metadata(self):
+        from importlib.metadata import version
+
+        import gsbench
+
+        assert gsbench.__version__ == version("gsbench")
