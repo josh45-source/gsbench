@@ -244,8 +244,8 @@ class TestOptionalDependencies:
 
 class TestGBLUPExampleAccuracy:
     """Pins GBLUP's cross-validated accuracy on the bundled example data
-    (default preprocessing, 5 folds, seed 42). Observed: r = 0.149,
-    rmse = 1.296 (trait SD 1.304). The band absorbs floating-point and
+    (default preprocessing, 5 folds, seed 42). Observed: r = 0.464,
+    Spearman = 0.442, rmse = 0.801 (trait SD 0.900). The band absorbs floating-point and
     library-version noise but catches a real change in GBLUP or the
     pipeline."""
 
@@ -263,8 +263,8 @@ class TestGBLUPExampleAccuracy:
         result = cross_validate(X, y, GBLUP(), n_folds=5, random_state=42, verbose=False)
 
         assert len(result.per_fold_metrics) == 5
-        assert result.mean_metrics["r"] == pytest.approx(0.149, abs=0.03)
-        assert result.mean_metrics["spearman"] == pytest.approx(0.149, abs=0.03)
-        assert result.mean_metrics["rmse"] == pytest.approx(1.296, abs=0.03)
+        assert result.mean_metrics["r"] == pytest.approx(0.464, abs=0.03)
+        assert result.mean_metrics["spearman"] == pytest.approx(0.442, abs=0.03)
+        assert result.mean_metrics["rmse"] == pytest.approx(0.801, abs=0.02)
         # Not worse than always predicting the training mean.
         assert result.mean_metrics["rmse"] <= y.std() * 1.01
