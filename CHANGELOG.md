@@ -5,7 +5,7 @@ All notable changes to gsbench are documented here. The format follows
 [Semantic Versioning](https://semver.org/) (pre-1.0: a minor bump may change
 behaviour).
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-04
 
 ### Changed (behaviour)
 
