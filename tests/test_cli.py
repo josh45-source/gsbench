@@ -50,6 +50,14 @@ class TestListModelsCommand:
         for abbreviation in ("GBLUP", "BRR", "BL", "RKHS", "RF", "XGB", "LGBM"):
             assert abbreviation in result.stdout
 
+    def test_marks_bl_experimental_and_brr_as_alias(self):
+        result = runner.invoke(app, ["list-models"], env={"COLUMNS": "200"})
+
+        assert result.exit_code == 0
+        lines = {line.split()[1]: line for line in result.stdout.splitlines() if "│" in line}
+        assert "Experimental" in lines["BL"]
+        assert "Alias for GBLUP" in lines["BRR"]
+
 
 class TestRunCommandEndToEnd:
     def test_run_on_example_data_produces_report(self, tmp_path):

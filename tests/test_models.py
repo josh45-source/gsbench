@@ -264,6 +264,22 @@ class TestGetModels:
             result = get_models("all")
         assert "XGB" not in {m.abbreviation for m in result}
 
+    def test_brr_is_not_in_the_default_list(self):
+        assert "BRR" not in AVAILABLE_MODELS
+        assert "BRR" not in {m.abbreviation for m in get_models("all")}
+
+    def test_brr_is_an_alias_for_gblup(self):
+        from genopick.models import GBLUP
+
+        with pytest.warns(UserWarning, match="BRR is an alias for GBLUP"):
+            (model,) = get_models(["BRR"])
+        assert isinstance(model, GBLUP)
+
+    def test_alias_and_target_together_run_once(self):
+        with pytest.warns(UserWarning, match="alias"):
+            result = get_models(["GBLUP", "BRR", "RF"])
+        assert [m.abbreviation for m in result] == ["GBLUP", "RF"]
+
     def test_unknown_abbreviation_raises(self):
         with pytest.raises(ValueError):
             get_models(["NOT_A_MODEL"])
@@ -311,10 +327,9 @@ class TestOptionalDependencies:
         available = models.get_available_models()
         assert "XGB" not in available
         assert "LGBM" not in available
-        assert {"GBLUP", "BRR", "BL", "RKHS", "RF"}.issubset(available)
+        assert {"GBLUP", "BL", "RKHS", "RF"}.issubset(available)
         assert {m.abbreviation for m in models.get_models("all")} == {
             "GBLUP",
-            "BRR",
             "BL",
             "RKHS",
             "RF",

@@ -44,7 +44,7 @@ fixed seed.
 genopick example
 
 # Benchmark models on the example data
-genopick run example_geno.csv example_pheno.csv --trait yield --models GBLUP,BRR,RF --folds 5
+genopick run example_geno.csv example_pheno.csv --trait yield --models GBLUP,RKHS,RF --folds 5
 ```
 
 This writes `genopick_output/report.html` with the full comparison report,
@@ -69,7 +69,7 @@ genopick run GENO PHENO --trait TRAIT [OPTIONS]
 | `GENO` | — | Path to the genotype file (CSV/TSV, HapMap, or numeric matrix; format auto-detected). A numeric matrix has no sample IDs, so its rows are matched to the phenotype rows by order and the sample counts must be equal |
 | `PHENO` | — | Path to the phenotype file (CSV/TSV, first column = sample IDs) |
 | `--trait` | — | Phenotype column to benchmark against (required) |
-| `--models` | `all` | `all`, or a comma-separated list of abbreviations, e.g. `GBLUP,BRR,RF` |
+| `--models` | `all` | `all`, or a comma-separated list of abbreviations, e.g. `GBLUP,RKHS,RF` |
 | `--folds` | `5` | Number of cross-validation folds |
 | `--repeats` | `1` | Number of times to repeat k-fold CV (uses `RepeatedKFold` when > 1) |
 | `--maf` | `0.05` | Minimum minor allele frequency; markers below this are dropped |
@@ -107,12 +107,13 @@ them.
 | Abbreviation | Model | Notes |
 |---|---|---|
 | GBLUP | Genomic BLUP | BLUP with the genomic relationship matrix `G = ZZ'/p`; shrinkage (variance ratio) estimated by REML on each training fold |
-| BRR | Bayesian Ridge Regression | Ridge regression on marker effects (RR-BLUP) with REML-estimated shrinkage. The marker-effect form of GBLUP, so it gives the same predictions |
-| BL | Bayesian ARD (sparse) | `sklearn.linear_model.ARDRegression`: sparse Bayesian regression with a per-marker prior precision (automatic relevance determination). Not a Bayesian LASSO; the `BL` abbreviation is kept for compatibility |
+| BL | Bayesian ARD (sparse) | **Experimental: tends to overfit** (slope < 1, negative r2 on the example data). `sklearn.linear_model.ARDRegression`: sparse Bayesian regression with a per-marker prior precision (automatic relevance determination). Not a Bayesian LASSO; the `BL` abbreviation is kept for compatibility |
 | RKHS | RKHS (Gaussian Kernel) | Kernel BLUP with an RBF kernel; bandwidth and shrinkage chosen by REML on each training fold |
 | RF | Random Forest | `sklearn.ensemble.RandomForestRegressor` (500 trees) |
 | XGB | XGBoost | Requires `pip install genopick[full]` |
 | LGBM | LightGBM | Requires `pip install genopick[full]` |
+
+`BRR` is an alias for `GBLUP` (the same model, identical predictions): `--models BRR` runs GBLUP.
 
 Every model implements the same two-method interface (`fit` / `predict`), so
 adding a new one is a matter of subclassing `genopick.models.base.GSModel`.
@@ -136,12 +137,11 @@ Results on the bundled example data, trait `yield`:
 | Model | r | Spearman | r2 | RMSE | Slope | Bias | Time (s) |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | GBLUP | 0.466 | 0.442 | 0.186 | 0.799 | 1.02 | -0.006 | 0.1 |
-| BRR | 0.466 | 0.442 | 0.186 | 0.799 | 1.02 | -0.006 | 0.1 |
-| BL | 0.376 | 0.351 | -0.373 | 1.038 | 0.35 | -0.014 | 23.5 |
-| RKHS | 0.463 | 0.437 | 0.182 | 0.801 | 1.02 | -0.005 | 0.9 |
-| RF | 0.303 | 0.285 | 0.042 | 0.867 | 1.43 | 0.013 | 35.3 |
-| XGB | 0.234 | 0.217 | -0.045 | 0.905 | 0.50 | 0.040 | 1.1 |
-| LGBM | 0.313 | 0.287 | 0.037 | 0.869 | 0.69 | 0.046 | 1.4 |
+| BL | 0.376 | 0.351 | -0.373 | 1.038 | 0.35 | -0.014 | 19.0 |
+| RKHS | 0.463 | 0.437 | 0.182 | 0.801 | 1.02 | -0.005 | 0.7 |
+| RF | 0.303 | 0.285 | 0.042 | 0.867 | 1.43 | 0.013 | 26.4 |
+| XGB | 0.234 | 0.217 | -0.045 | 0.905 | 0.50 | 0.040 | 0.8 |
+| LGBM | 0.313 | 0.287 | 0.037 | 0.869 | 0.69 | 0.046 | 0.9 |
 
 <!-- example-results:end -->
 

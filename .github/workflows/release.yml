@@ -71,7 +71,7 @@ jobs:
           genopick list-models
           genopick example
           genopick run example_geno.csv example_pheno.csv \
-            --trait yield --models GBLUP,BRR,RF --folds 3 --output out
+            --trait yield --models GBLUP,RKHS,RF --folds 3 --output out
           test -s out/report.html
           test -s out/summary.csv
           test -s out/plots/model_comparison_barplot.png

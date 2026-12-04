@@ -16,7 +16,13 @@ from rich.table import Table
 from genopick import __version__
 from genopick.crossval import BenchmarkResult, benchmark
 from genopick.io import align_data, read_genotype, read_phenotype
-from genopick.models import AVAILABLE_MODELS, get_available_models, get_models
+from genopick.models import (
+    AVAILABLE_MODELS,
+    MODEL_ALIASES,
+    MODEL_NOTES,
+    get_available_models,
+    get_models,
+)
 from genopick.preprocess import preprocess_pipeline
 from genopick.report import generate_report
 
@@ -169,12 +175,15 @@ def list_models() -> None:
     table.add_column("Abbreviation", style="bold")
     table.add_column("Name")
     table.add_column("Status")
+    table.add_column("Notes")
+
+    def status(abbr: str) -> str:
+        return "[green]installed[/green]" if abbr in installed else "[yellow]requires extra[/yellow]"
 
     for abbr, cls in AVAILABLE_MODELS.items():
-        status = (
-            "[green]installed[/green]" if abbr in installed else "[yellow]requires extra[/yellow]"
-        )
-        table.add_row(abbr, cls.name, status)
+        table.add_row(abbr, cls.name, status(abbr), MODEL_NOTES.get(abbr, ""))
+    for alias, target in MODEL_ALIASES.items():
+        table.add_row(alias, f"= {target}", status(target), MODEL_NOTES.get(alias, ""))
 
     console.print(table)
     console.print("Install optional models: [bold]pip install genopick\\[full][/bold]")
@@ -197,7 +206,7 @@ def example(
     console.print(f"  {pheno_dest}")
     console.print("\nRun the benchmark with:\n")
     console.print(
-        f"  genopick run {geno_dest} {pheno_dest} --trait yield --models GBLUP,BRR,RF --folds 5"
+        f"  genopick run {geno_dest} {pheno_dest} --trait yield --models GBLUP,RKHS,RF --folds 5"
     )
 
 

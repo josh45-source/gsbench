@@ -14,7 +14,7 @@ def test_example_results_block_is_present_and_complete():
     block = README.split(start)[1].split(end)[0]
     rows = [line for line in block.splitlines() if line.startswith("| ") and "---" not in line]
     models = [row.split("|")[1].strip() for row in rows[1:]]
-    assert models == ["GBLUP", "BRR", "BL", "RKHS", "RF", "XGB", "LGBM"]
+    assert models == ["GBLUP", "BL", "RKHS", "RF", "XGB", "LGBM"]
 
 
 def test_readme_images_exist():
