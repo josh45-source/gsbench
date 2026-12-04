@@ -1,0 +1,38 @@
+# Final release of the old "gsbench" distribution. The project was renamed to
+# genopick; this package only installs genopick and re-exports it.
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gsbench"
+version = "0.2.1"
+description = "gsbench has been renamed to genopick. This package installs genopick."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Joash Joshua Ayo" },
+]
+classifiers = [
+    "Development Status :: 7 - Inactive",
+]
+dependencies = [
+    "genopick>=0.3.0",
+]
+
+[project.optional-dependencies]
+full = [
+    "genopick[full]>=0.3.0",
+]
+
+[project.scripts]
+# Same target as genopick's own deprecated alias: warns, then runs genopick.
+gsbench = "genopick.cli:gsbench_alias"
+
+[project.urls]
+Homepage = "https://github.com/josh45-source/genopick"
+Issues = "https://github.com/josh45-source/genopick/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]

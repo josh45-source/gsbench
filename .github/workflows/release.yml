@@ -1,12 +1,13 @@
 name: Release
 
-# Pushing a tag like v0.2.0 builds the sdist and wheel, smoke-tests the
-# built wheel in a clean virtualenv, and publishes to PyPI with Trusted
-# Publishing (OIDC). No API token is stored in the repository.
+# Pushing a tag like v0.3.0 builds the sdist and wheel, smoke-tests the
+# built wheel in a clean virtualenv, and publishes genopick to PyPI with
+# Trusted Publishing (OIDC). No API token is stored in the repository.
+# Tags ending in -gsbench belong to release-gsbench-legacy.yml.
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*", "!v*-gsbench"]
 
 permissions:
   contents: read
@@ -75,6 +76,9 @@ jobs:
           test -s out/report.html
           test -s out/summary.csv
           test -s out/plots/model_comparison_barplot.png
+          # Deprecated alias kept for one release after the rename from gsbench.
+          gsbench list-models 2> alias_stderr.txt
+          grep -q "deprecated" alias_stderr.txt
 
   publish:
     needs: [build, smoke-test]
