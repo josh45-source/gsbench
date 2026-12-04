@@ -152,6 +152,38 @@ The full HTML report also includes a boxplot of per-fold accuracy (each fold
 drawn as a dot), a calibration (slope) plot, a runtime comparison, and
 per-model detail tables. Every plot has a one-line explanation.
 
+## Reading the results
+
+All metrics compare out-of-fold predictions with observed phenotypes and are
+averaged over folds (and repeats).
+
+- **r** (Pearson correlation): the usual "prediction accuracy" in genomic
+  selection. It measures how well predictions track the observed values,
+  ignoring scale and offset. Its ceiling is about `sqrt(h2)`, because the
+  environmental part of a phenotype cannot be predicted from markers.
+- **Spearman**: correlation of ranks. This is what matters when you select
+  the top lines; it is usually close to r.
+- **r2**: `1 - SS_residual / SS_total`, the share of phenotypic variance the
+  predictions explain **on their own scale**. It is not r squared. It is
+  negative when the predictions are worse than predicting the fold mean for
+  everyone: typically an over-fitted model whose predictions are too spread
+  out, even if r is decent (see BL in the table above).
+- **RMSE**: root mean squared error, in the trait's units. Compare it with
+  the phenotypic SD: an RMSE equal to the SD means no useful prediction.
+- **Slope**: slope of the regression of observed on predicted values, a
+  calibration check. About 1 is well calibrated. Below 1 means predictions
+  are too spread out (over-fitted, too little shrinkage); above 1 means they
+  are too compressed (too much shrinkage). For ranking, r matters more than
+  the slope.
+- **Bias**: mean predicted minus mean observed. Close to 0 for any model
+  with an intercept under random cross-validation.
+
+**Small datasets give noisy accuracy.** With a few hundred lines, r varies a
+lot from fold to fold (the error bars above show one SD), so differences of a
+few hundredths between models are usually not meaningful. Use more folds and
+`--repeats`, and look at the per-fold spread in the report before ranking
+models.
+
 ## License
 
 MIT
