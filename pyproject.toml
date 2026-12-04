@@ -35,6 +35,8 @@ dev = [
 
 [project.scripts]
 genopick = "genopick.cli:app"
+# Deprecated alias, kept for one release after the rename from gsbench.
+gsbench = "genopick.cli:gsbench_alias"
 
 [project.urls]
 Homepage = "https://github.com/josh45-source/genopick"

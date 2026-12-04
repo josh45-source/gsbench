@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import sys
 from enum import Enum
 import warnings
 from pathlib import Path
@@ -201,6 +202,18 @@ def example(
 
 
 def main() -> None:
+    app()
+
+
+GSBENCH_DEPRECATION = (
+    "Warning: the 'gsbench' command is deprecated because gsbench was renamed to genopick. "
+    "Use 'genopick' instead; 'gsbench' will be removed in the next release."
+)
+
+
+def gsbench_alias() -> None:
+    """Entry point of the deprecated ``gsbench`` command: warn on stderr, then run genopick."""
+    print(GSBENCH_DEPRECATION, file=sys.stderr)
     app()
 
 

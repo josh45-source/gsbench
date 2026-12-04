@@ -316,3 +316,29 @@ class TestVersion:
         import genopick
 
         assert genopick.__version__ == version("genopick")
+
+
+class TestGsbenchAlias:
+    """The deprecated `gsbench` command warns, then behaves exactly like `genopick`."""
+
+    def test_entry_point_is_registered(self):
+        from importlib.metadata import entry_points
+
+        scripts = {ep.name: ep.value for ep in entry_points(group="console_scripts")}
+        assert scripts["genopick"] == "genopick.cli:app"
+        assert scripts["gsbench"] == "genopick.cli:gsbench_alias"
+
+    def test_warns_and_runs_genopick(self):
+        import subprocess
+        import sys
+
+        code = (
+            "import sys; sys.argv = ['gsbench', 'list-models']; "
+            "from genopick.cli import gsbench_alias; gsbench_alias()"
+        )
+        proc = subprocess.run(
+            [sys.executable, "-c", code], capture_output=True, text=True, timeout=120
+        )
+        assert proc.returncode == 0, proc.stderr
+        assert "deprecated" in proc.stderr and "genopick" in proc.stderr
+        assert "GBLUP" in proc.stdout
