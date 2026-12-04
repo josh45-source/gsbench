@@ -17,6 +17,7 @@
   th:first-child, td:first-child { text-align: left; }
   th { background: #f0f0f0; }
   .meta { color: #555; margin-bottom: 1.5rem; }
+  .caption { color: #555; margin: 0.25rem 0 0; }
   .plot { max-width: 100%; margin: 1rem 0; border: 1px solid #ddd; border-radius: 4px; }
   section { margin-bottom: 2.5rem; }
   .model-section { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 1rem 1.5rem; margin-bottom: 1.5rem; }
@@ -71,9 +72,10 @@
 
   <section>
     <h2>Diagnostic Plots</h2>
-    {% for name, image_b64 in plots.items() %}
-    <h3>{{ name.replace("_", " ")|title }}</h3>
-    <img class="plot" src="data:image/png;base64,{{ image_b64 }}" alt="{{ name }}">
+    {% for plot in plots %}
+    <h3>{{ plot.heading }}</h3>
+    <p class="caption">{{ plot.caption }}</p>
+    <img class="plot" src="data:image/png;base64,{{ plot.image_b64 }}" alt="{{ plot.heading }}">
     {% endfor %}
   </section>
 

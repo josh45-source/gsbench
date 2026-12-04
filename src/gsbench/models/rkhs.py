@@ -1,20 +1,19 @@
-"""RKHS regression using a Gaussian (RBF) kernel with CV-selected bandwidth."""
+"""RKHS regression using a Gaussian (RBF) kernel, with REML-estimated shrinkage."""
 
 from __future__ import annotations
 
 import numpy as np
-from sklearn.kernel_ridge import KernelRidge
 from sklearn.metrics import pairwise_distances
-from sklearn.model_selection import GridSearchCV
 
+from gsbench.models._reml import blup_weights, reml_log_likelihood, reml_variance_ratio
 from gsbench.models.base import GSModel
 
 # Multipliers applied to the median-heuristic gamma (see _median_heuristic_gamma)
-# to build the CV search grid. A fixed absolute grid like [0.001, 0.01, 0.1, 1.0]
-# only works for low-dimensional data: with thousands of markers, squared
-# distances are large enough that all but the smallest of those values collapse
-# the RBF kernel to (near) the identity matrix, leaving no similarity structure
-# to generalize from.
+# to build the bandwidth search grid. A fixed absolute grid like
+# [0.001, 0.01, 0.1, 1.0] only works for low-dimensional data: with thousands
+# of markers, squared distances are large enough that all but the smallest of
+# those values collapse the RBF kernel to (near) the identity matrix, leaving
+# no similarity structure to generalize from.
 _GAMMA_MULTIPLIERS = [0.1, 0.25, 0.5, 1.0, 2.0, 5.0]
 
 
@@ -28,20 +27,30 @@ def _median_heuristic_gamma(X: np.ndarray) -> float:
 
 
 class RKHS(GSModel):
-    """Kernel ridge regression with an RBF kernel; gamma chosen by internal CV."""
+    """Kernel BLUP with an RBF kernel K = exp(-gamma * ||x - x'||^2).
+
+    For each candidate gamma, the shrinkage alpha = s_e / s_g is estimated by
+    REML on the training fold; the (gamma, alpha) pair with the highest REML
+    likelihood is used. Pass ``alpha`` to fix the shrinkage, and
+    ``gamma_values`` to search a specific bandwidth grid.
+    """
 
     name = "RKHS (Gaussian Kernel)"
     abbreviation = "RKHS"
 
-    def __init__(self, alpha: float = 1.0, gamma_values=None, cv: int = 3):
+    def __init__(self, alpha: float | None = None, gamma_values=None):
         self.alpha = alpha
-        # None means "derive a data-adaptive grid at fit time"; an explicit
-        # list is used verbatim, unchanged from before.
+        # None means "derive a data-adaptive grid at fit time".
         self.gamma_values = list(gamma_values) if gamma_values is not None else None
-        self.cv = cv
-        self._model = None
         self._best_gamma = None
-        self._y_mean = None
+        self._alpha_fitted = None
+        self._X_train = None
+        self._mu = None
+        self._weights = None
+
+    @staticmethod
+    def _kernel(A: np.ndarray, B: np.ndarray, gamma: float) -> np.ndarray:
+        return np.exp(-gamma * pairwise_distances(A, B, metric="sqeuclidean"))
 
     def fit(self, X_train, y_train):
         X_train = np.asarray(X_train, dtype=float)
@@ -53,31 +62,27 @@ class RKHS(GSModel):
             base_gamma = _median_heuristic_gamma(X_train)
             gamma_grid = [base_gamma * m for m in _GAMMA_MULTIPLIERS]
 
-        # KernelRidge has no fit_intercept option, so a non-zero-mean y (e.g.
-        # yield ~ 190) can't be reproduced from the kernel alone. Center y
-        # ourselves and add the mean back at prediction time, same fix as
-        # GBLUP (see gblup.py).
-        self._y_mean = y_train.mean()
-        y_centered = y_train - self._y_mean
+        sq_dists = pairwise_distances(X_train, metric="sqeuclidean")
+        best = None
+        for gamma in gamma_grid:
+            K = np.exp(-gamma * sq_dists)
+            if self.alpha is None:
+                reml = reml_variance_ratio(K, y_train)
+                score, alpha = reml.log_likelihood, reml.delta
+            else:
+                # With alpha fixed, still choose gamma by REML likelihood at that alpha.
+                score, alpha = reml_log_likelihood(K, y_train, self.alpha), self.alpha
+            if best is None or score > best[0]:
+                best = (score, gamma, alpha, K)
 
-        cv_folds = min(self.cv, X_train.shape[0])
-        if cv_folds < 2:
-            self._best_gamma = gamma_grid[0]
-        else:
-            search = GridSearchCV(
-                KernelRidge(kernel="rbf", alpha=self.alpha),
-                param_grid={"gamma": gamma_grid},
-                cv=cv_folds,
-            )
-            search.fit(X_train, y_centered)
-            self._best_gamma = search.best_params_["gamma"]
-
-        self._model = KernelRidge(kernel="rbf", alpha=self.alpha, gamma=self._best_gamma)
-        self._model.fit(X_train, y_centered)
+        _, self._best_gamma, self._alpha_fitted, K_best = best
+        self._X_train = X_train
+        self._mu, self._weights = blup_weights(K_best, y_train, self._alpha_fitted)
         return self
 
     def predict(self, X_test) -> np.ndarray:
-        return self._model.predict(np.asarray(X_test, dtype=float)) + self._y_mean
+        K_test = self._kernel(np.asarray(X_test, dtype=float), self._X_train, self._best_gamma)
+        return self._mu + K_test @ self._weights
 
     def get_params(self) -> dict:
-        return {"alpha": self.alpha, "gamma": self._best_gamma}
+        return {"alpha": self._alpha_fitted, "gamma": self._best_gamma, "alpha_fixed": self.alpha}

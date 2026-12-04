@@ -12,11 +12,11 @@ runner = CliRunner()
 class TestBundledExampleData:
     def test_example_geno_shape(self):
         df = pd.read_csv(_DATA_DIR / "example_geno.csv", index_col=0)
-        assert df.shape == (100, 500)
+        assert df.shape == (400, 2000)
 
     def test_example_pheno_shape_and_columns(self):
         df = pd.read_csv(_DATA_DIR / "example_pheno.csv", index_col=0)
-        assert df.shape == (100, 2)
+        assert df.shape == (400, 2)
         assert set(df.columns) == {"yield", "height"}
 
 
@@ -104,7 +104,7 @@ class TestRunNumericMatrix:
         )
 
         assert result.exit_code == 0, result.stdout
-        assert "100 samples x 500 markers" in result.stdout
+        assert "400 samples x 2000 markers" in result.stdout
         assert (output_dir / "report.html").exists()
 
 
@@ -242,7 +242,7 @@ class TestRunAllMarkersFiltered:
 
         assert result.exit_code == 1
         assert isinstance(result.exception, SystemExit)
-        assert "Error: All 500 markers were removed" in result.stdout
+        assert "Error: All 2000 markers were removed" in result.stdout
         assert not (tmp_path / "out").exists()
 
 
@@ -271,7 +271,7 @@ class TestRunNaNTrait:
         )
 
         assert result.exit_code == 0, result.stdout
-        assert "90 samples x 500 markers" in result.stdout
+        assert "360 samples x 2000 markers" in result.stdout
 
 
 class TestRunSeedReproducibility:
